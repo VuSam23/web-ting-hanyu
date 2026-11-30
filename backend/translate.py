@@ -59,7 +59,7 @@ def _has_hanzi(text: str) -> bool:
 
 
 def _get_gemini_model() -> str:
-    return os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip() or "gemini-2.5-flash"
+    return os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip() or "gemini-3.5-flash-lite"
 
 
 def _is_invalid_model_error(exc: Exception) -> bool:

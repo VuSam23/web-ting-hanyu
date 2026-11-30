@@ -4395,7 +4395,8 @@
       return decodedFloat32Audio;
     }
 
-    const GEMINI_CLIENT_MODEL = 'gemini-2.5-flash';
+    const GEMINI_CLIENT_MODEL = 'gemini-3.8-flash';
+    const GEMINI_FALLBACK_MODEL = 'gemini-3.5-flash-lite';
 
     function getLiveGeminiApiKey() {
       const inputEl = document.getElementById('wiz-gemini-key');
@@ -4492,53 +4493,63 @@
     async function callGeminiWithRetry(partsPayload, maxRetries = 2) {
       const apiKey = getLiveGeminiApiKey();
       if (!apiKey) throw new Error('NO_API_KEY');
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_CLIENT_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const modelsToTry = [GEMINI_CLIENT_MODEL, GEMINI_FALLBACK_MODEL];
       let lastErr = null;
-      for (let attempt = 0; attempt <= maxRetries; attempt++) {
-        try {
-          const resp = await fetch(url, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ contents: [{ parts: partsPayload }] })
-          });
-          if (!resp.ok) {
-            const errBody = await resp.text();
-            let errMsg = errBody;
-            try {
-              const parsedErr = JSON.parse(errBody);
-              if (parsedErr?.error?.message) errMsg = parsedErr.error.message;
-            } catch (_) {}
-            const httpErr = new Error(`HTTP_${resp.status}`);
-            httpErr.geminiMeta = {
-              model: GEMINI_CLIENT_MODEL,
-              kind: 'http',
-              httpStatus: resp.status,
-              rawMessage: errMsg || `HTTP ${resp.status}`
-            };
-            // Lỗi client (400/401/403/404) không cần retry
-            if ([400, 401, 403, 404].includes(resp.status)) {
-              throw httpErr;
+
+      for (const modelName of modelsToTry) {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`;
+        let hitRateLimit = false;
+        for (let attempt = 0; attempt <= maxRetries; attempt++) {
+          try {
+            const resp = await fetch(url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ contents: [{ parts: partsPayload }] })
+            });
+            if (!resp.ok) {
+              const errBody = await resp.text();
+              let errMsg = errBody;
+              try {
+                const parsedErr = JSON.parse(errBody);
+                if (parsedErr?.error?.message) errMsg = parsedErr.error.message;
+              } catch (_) {}
+              const httpErr = new Error(`HTTP_${resp.status}`);
+              httpErr.geminiMeta = {
+                model: modelName,
+                kind: 'http',
+                httpStatus: resp.status,
+                rawMessage: errMsg || `HTTP ${resp.status}`
+              };
+              if (resp.status === 429) {
+                lastErr = httpErr;
+                hitRateLimit = true;
+                break; // Chuyển ngay sang model fallback nếu chạm 429
+              }
+              if ([400, 401, 403, 404].includes(resp.status)) {
+                throw httpErr;
+              }
+              lastErr = httpErr;
+              continue;
             }
-            lastErr = httpErr;
-            continue;
-          }
-          const data = await resp.json();
-          const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-          return text;
-        } catch (err) {
-          if (!err.geminiMeta) {
-            err.geminiMeta = {
-              model: GEMINI_CLIENT_MODEL,
-              kind: 'network',
-              httpStatus: 0,
-              rawMessage: err.message || 'Lỗi kết nối mạng'
-            };
-          }
-          lastErr = err;
-          if (err.geminiMeta?.kind === 'http' && [400, 401, 403, 404].includes(err.geminiMeta.httpStatus)) {
-            throw err;
+            const data = await resp.json();
+            const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+            return text;
+          } catch (err) {
+            if (!err.geminiMeta) {
+              err.geminiMeta = {
+                model: modelName,
+                kind: 'network',
+                httpStatus: 0,
+                rawMessage: err.message || 'Lỗi kết nối mạng'
+              };
+            }
+            lastErr = err;
+            if (err.geminiMeta?.kind === 'http' && [400, 401, 403, 404].includes(err.geminiMeta.httpStatus)) {
+              throw err;
+            }
           }
         }
+        if (!hitRateLimit) break;
       }
       throw lastErr || new Error('API_ERROR');
     }
