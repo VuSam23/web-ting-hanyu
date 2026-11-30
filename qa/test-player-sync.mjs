@@ -35,7 +35,15 @@ function startStaticServer(rootDir) {
       const fullPath = path.join(rootDir, rel);
       if (fs.existsSync(fullPath) && fs.statSync(fullPath).isFile()) {
         const ext = path.extname(fullPath);
-        const ct = ext === '.html' ? 'text/html; charset=utf-8' : 'application/octet-stream';
+        const ct = ext === '.html'
+          ? 'text/html; charset=utf-8'
+          : ext === '.js'
+          ? 'application/javascript; charset=utf-8'
+          : ext === '.css'
+          ? 'text/css; charset=utf-8'
+          : ext === '.json'
+          ? 'application/json; charset=utf-8'
+          : 'application/octet-stream';
         res.writeHead(200, { 'Content-Type': ct });
         fs.createReadStream(fullPath).pipe(res);
       } else {
@@ -142,20 +150,38 @@ async function run() {
     assert.equal(offsetCheck.idxReset, 0, 'Reset offset at 4.0s should return to cue 0');
     results.push('PASS: Đồng bộ Sub offset (+0.5s / 0.0s)');
 
-    // 4. Separate playing vs selected states
+    // 4. Unified active cue border (indigo)
     const splitStateCheck = await page.evaluate(() => {
-      jumpToCue(3, false); // user selects cue 3 without forcing playingCueIdx
-      window.__stubYt.currentTime = 1.0; // video is at cue 0
+      jumpToCue(0, true);
+      window.__stubYt.currentTime = 1.0;
       syncPlaybackTick();
       const el0 = document.getElementById('studio-cue-0')?.className || '';
-      const el3 = document.getElementById('studio-cue-3')?.className || '';
-      return { playingCueIdx, selectedCueIdx, el0, el3 };
+      return { playingCueIdx, selectedCueIdx, el0 };
     });
     assert.equal(splitStateCheck.playingCueIdx, 0);
-    assert.equal(splitStateCheck.selectedCueIdx, 3);
-    assert.ok(splitStateCheck.el0.includes('emerald'), 'Playing cue must have emerald highlight');
-    assert.ok(splitStateCheck.el3.includes('indigo'), 'Selected cue must have indigo highlight');
-    results.push('PASS: Separate playing (emerald) vs selected (indigo) cue states');
+    assert.equal(splitStateCheck.selectedCueIdx, 0);
+    assert.ok(splitStateCheck.el0.includes('indigo'), 'Active cue must have unified indigo border');
+    results.push('PASS: Unified active cue state (indigo)');
+
+    // 4b. Dictation star slots + left-pane spoiler mask + 27 Grammar points
+    await page.evaluate(() => switchStudioTab('dictation'));
+    const dictCheck = await page.evaluate(() => ({
+      slotsCount: document.querySelectorAll('#dictation-slots-grid [data-dc-slot]').length,
+      slotTexts: Array.from(document.querySelectorAll('#dictation-slots-grid [data-dc-slot]')).map(b => b.textContent),
+      maskVisible: !document.getElementById('studio-video-mask')?.classList.contains('hidden'),
+      fallbackOrig: document.getElementById('fallback-stage-orig')?.textContent || ''
+    }));
+    assert.ok(dictCheck.slotsCount > 0, 'Dictation tab must render * slots immediately');
+    assert.ok(dictCheck.slotTexts.every(t => t === '*'), 'Unrevealed dictation slots must only contain *');
+    assert.ok(dictCheck.maskVisible, '18% video mask must be visible in Dictation mode');
+    assert.equal(dictCheck.fallbackOrig, '', 'Fallback stage must hide Hanzi in Dictation mode');
+    results.push(`PASS: Dictation * slots (${dictCheck.slotsCount} slots) & left-pane spoiler mask`);
+
+    await page.evaluate(() => switchView('grammar'));
+    await page.waitForTimeout(150);
+    const grammarCount = await page.locator('#grammar-cards-grid article').count();
+    assert.equal(grammarCount, 27, 'Grammar tab must display all 27 HSK 1-3 points');
+    results.push('PASS: Grammar tab displays 27 HSK 1-3 points');
 
     // 5. Pinyin original tones (no 一/不 tone sandhi)
     const pinyinResults = await page.evaluate(() => ({

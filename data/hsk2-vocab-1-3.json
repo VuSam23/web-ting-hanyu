@@ -1,0 +1,4223 @@
+[
+  {
+    "word": "爱",
+    "pinyin": "ài",
+    "level": 1,
+    "vi": "yêu, thích",
+    "reviewed": false
+  },
+  {
+    "word": "八",
+    "pinyin": "bā",
+    "level": 1,
+    "vi": "tám",
+    "reviewed": false
+  },
+  {
+    "word": "爸爸",
+    "pinyin": "bàba",
+    "level": 1,
+    "vi": "bố",
+    "reviewed": false
+  },
+  {
+    "word": "杯子",
+    "pinyin": "bēizi",
+    "level": 1,
+    "vi": "cái cốc, ly",
+    "reviewed": false
+  },
+  {
+    "word": "北京",
+    "pinyin": "Běijīng",
+    "level": 1,
+    "vi": "Bắc Kinh",
+    "reviewed": false
+  },
+  {
+    "word": "本",
+    "pinyin": "běn",
+    "level": 1,
+    "vi": "quyển (lượng từ)",
+    "reviewed": false
+  },
+  {
+    "word": "不客气",
+    "pinyin": "bú kèqi",
+    "level": 1,
+    "vi": "đừng khách sáo",
+    "reviewed": false
+  },
+  {
+    "word": "不",
+    "pinyin": "bù",
+    "level": 1,
+    "vi": "không",
+    "reviewed": false
+  },
+  {
+    "word": "菜",
+    "pinyin": "cài",
+    "level": 1,
+    "vi": "món ăn, rau",
+    "reviewed": false
+  },
+  {
+    "word": "茶",
+    "pinyin": "chá",
+    "level": 1,
+    "vi": "trà",
+    "reviewed": false
+  },
+  {
+    "word": "吃",
+    "pinyin": "chī",
+    "level": 1,
+    "vi": "ăn",
+    "reviewed": false
+  },
+  {
+    "word": "出租车",
+    "pinyin": "chūzūchē",
+    "level": 1,
+    "vi": "xe taxi",
+    "reviewed": false
+  },
+  {
+    "word": "打电话",
+    "pinyin": "dǎ diànhuà",
+    "level": 1,
+    "vi": "gọi điện thoại",
+    "reviewed": false
+  },
+  {
+    "word": "大",
+    "pinyin": "dà",
+    "level": 1,
+    "vi": "lớn, to",
+    "reviewed": false
+  },
+  {
+    "word": "的",
+    "pinyin": "de",
+    "level": 1,
+    "vi": "của (trợ từ)",
+    "reviewed": false
+  },
+  {
+    "word": "点",
+    "pinyin": "diǎn",
+    "level": 1,
+    "vi": "giờ, một chút, gọi món",
+    "reviewed": false
+  },
+  {
+    "word": "电脑",
+    "pinyin": "diànnǎo",
+    "level": 1,
+    "vi": "máy tính",
+    "reviewed": false
+  },
+  {
+    "word": "电视",
+    "pinyin": "diànshì",
+    "level": 1,
+    "vi": "tivi",
+    "reviewed": false
+  },
+  {
+    "word": "电影",
+    "pinyin": "diànyǐng",
+    "level": 1,
+    "vi": "phim ảnh",
+    "reviewed": false
+  },
+  {
+    "word": "东西",
+    "pinyin": "dōngxi",
+    "level": 1,
+    "vi": "đồ vật",
+    "reviewed": false
+  },
+  {
+    "word": "都",
+    "pinyin": "dōu",
+    "level": 1,
+    "vi": "đều",
+    "reviewed": false
+  },
+  {
+    "word": "读",
+    "pinyin": "dú",
+    "level": 1,
+    "vi": "đọc",
+    "reviewed": false
+  },
+  {
+    "word": "对不起",
+    "pinyin": "duìbuqǐ",
+    "level": 1,
+    "vi": "xin lỗi",
+    "reviewed": false
+  },
+  {
+    "word": "多",
+    "pinyin": "duō",
+    "level": 1,
+    "vi": "nhiều",
+    "reviewed": false
+  },
+  {
+    "word": "多少",
+    "pinyin": "duōshao",
+    "level": 1,
+    "vi": "bao nhiêu",
+    "reviewed": false
+  },
+  {
+    "word": "儿子",
+    "pinyin": "érzi",
+    "level": 1,
+    "vi": "con trai",
+    "reviewed": false
+  },
+  {
+    "word": "二",
+    "pinyin": "èr",
+    "level": 1,
+    "vi": "hai",
+    "reviewed": false
+  },
+  {
+    "word": "饭馆",
+    "pinyin": "fànguǎn",
+    "level": 1,
+    "vi": "nhà hàng, quán ăn",
+    "reviewed": false
+  },
+  {
+    "word": "飞机",
+    "pinyin": "fēijī",
+    "level": 1,
+    "vi": "máy bay",
+    "reviewed": false
+  },
+  {
+    "word": "分钟",
+    "pinyin": "fēnzhōng",
+    "level": 1,
+    "vi": "phút",
+    "reviewed": false
+  },
+  {
+    "word": "高兴",
+    "pinyin": "gāoxìng",
+    "level": 1,
+    "vi": "vui vẻ",
+    "reviewed": false
+  },
+  {
+    "word": "个",
+    "pinyin": "gè",
+    "level": 1,
+    "vi": "cái, chiếc (lượng từ)",
+    "reviewed": false
+  },
+  {
+    "word": "工作",
+    "pinyin": "gōngzuò",
+    "level": 1,
+    "vi": "công việc, làm việc",
+    "reviewed": false
+  },
+  {
+    "word": "狗",
+    "pinyin": "gǒu",
+    "level": 1,
+    "vi": "con chó",
+    "reviewed": false
+  },
+  {
+    "word": "汉语",
+    "pinyin": "Hànyǔ",
+    "level": 1,
+    "vi": "tiếng Hán",
+    "reviewed": false
+  },
+  {
+    "word": "好",
+    "pinyin": "hǎo",
+    "level": 1,
+    "vi": "tốt, khỏe",
+    "reviewed": false
+  },
+  {
+    "word": "号",
+    "pinyin": "hào",
+    "level": 1,
+    "vi": "ngày, số",
+    "reviewed": false
+  },
+  {
+    "word": "喝",
+    "pinyin": "hē",
+    "level": 1,
+    "vi": "uống",
+    "reviewed": false
+  },
+  {
+    "word": "和",
+    "pinyin": "hé",
+    "level": 1,
+    "vi": "và",
+    "reviewed": false
+  },
+  {
+    "word": "很",
+    "pinyin": "hěn",
+    "level": 1,
+    "vi": "rất",
+    "reviewed": false
+  },
+  {
+    "word": "后面",
+    "pinyin": "hòumiàn",
+    "level": 1,
+    "vi": "phía sau",
+    "reviewed": false
+  },
+  {
+    "word": "回",
+    "pinyin": "huí",
+    "level": 1,
+    "vi": "về, quay lại",
+    "reviewed": false
+  },
+  {
+    "word": "会",
+    "pinyin": "huì",
+    "level": 1,
+    "vi": "biết, sẽ",
+    "reviewed": false
+  },
+  {
+    "word": "几",
+    "pinyin": "jǐ",
+    "level": 1,
+    "vi": "mấy",
+    "reviewed": false
+  },
+  {
+    "word": "家",
+    "pinyin": "jiā",
+    "level": 1,
+    "vi": "nhà, gia đình",
+    "reviewed": false
+  },
+  {
+    "word": "叫",
+    "pinyin": "jiào",
+    "level": 1,
+    "vi": "gọi, tên là",
+    "reviewed": false
+  },
+  {
+    "word": "今天",
+    "pinyin": "jīntiān",
+    "level": 1,
+    "vi": "hôm nay",
+    "reviewed": false
+  },
+  {
+    "word": "九",
+    "pinyin": "jiǔ",
+    "level": 1,
+    "vi": "chín",
+    "reviewed": false
+  },
+  {
+    "word": "开",
+    "pinyin": "kāi",
+    "level": 1,
+    "vi": "mở, lái (xe)",
+    "reviewed": false
+  },
+  {
+    "word": "看",
+    "pinyin": "kàn",
+    "level": 1,
+    "vi": "nhìn, xem, đọc",
+    "reviewed": false
+  },
+  {
+    "word": "看见",
+    "pinyin": "kànjiàn",
+    "level": 1,
+    "vi": "nhìn thấy",
+    "reviewed": false
+  },
+  {
+    "word": "块",
+    "pinyin": "kuài",
+    "level": 1,
+    "vi": "tệ (đơn vị tiền), miếng",
+    "reviewed": false
+  },
+  {
+    "word": "来",
+    "pinyin": "lái",
+    "level": 1,
+    "vi": "đến, tới",
+    "reviewed": false
+  },
+  {
+    "word": "老师",
+    "pinyin": "lǎoshī",
+    "level": 1,
+    "vi": "giáo viên",
+    "reviewed": false
+  },
+  {
+    "word": "了",
+    "pinyin": "le",
+    "level": 1,
+    "vi": "rồi (trợ từ)",
+    "reviewed": false
+  },
+  {
+    "word": "冷",
+    "pinyin": "lěng",
+    "level": 1,
+    "vi": "lạnh",
+    "reviewed": false
+  },
+  {
+    "word": "里",
+    "pinyin": "lǐ",
+    "level": 1,
+    "vi": "trong, bên trong",
+    "reviewed": false
+  },
+  {
+    "word": "零",
+    "pinyin": "líng",
+    "level": 1,
+    "vi": "số không",
+    "reviewed": false
+  },
+  {
+    "word": "六",
+    "pinyin": "liù",
+    "level": 1,
+    "vi": "sáu",
+    "reviewed": false
+  },
+  {
+    "word": "妈妈",
+    "pinyin": "māma",
+    "level": 1,
+    "vi": "mẹ",
+    "reviewed": false
+  },
+  {
+    "word": "吗",
+    "pinyin": "ma",
+    "level": 1,
+    "vi": "không? (trợ từ nghi vấn)",
+    "reviewed": false
+  },
+  {
+    "word": "买",
+    "pinyin": "mǎi",
+    "level": 1,
+    "vi": "mua",
+    "reviewed": false
+  },
+  {
+    "word": "猫",
+    "pinyin": "māo",
+    "level": 1,
+    "vi": "con mèo",
+    "reviewed": false
+  },
+  {
+    "word": "没关系",
+    "pinyin": "méi guānxi",
+    "level": 1,
+    "vi": "không sao đâu",
+    "reviewed": false
+  },
+  {
+    "word": "没有",
+    "pinyin": "méiyǒu",
+    "level": 1,
+    "vi": "không có",
+    "reviewed": false
+  },
+  {
+    "word": "米饭",
+    "pinyin": "mǐfàn",
+    "level": 1,
+    "vi": "cơm",
+    "reviewed": false
+  },
+  {
+    "word": "明天",
+    "pinyin": "míngtiān",
+    "level": 1,
+    "vi": "ngày mai",
+    "reviewed": false
+  },
+  {
+    "word": "名字",
+    "pinyin": "míngzi",
+    "level": 1,
+    "vi": "tên",
+    "reviewed": false
+  },
+  {
+    "word": "哪",
+    "pinyin": "nǎ",
+    "level": 1,
+    "vi": "nào",
+    "reviewed": false
+  },
+  {
+    "word": "那",
+    "pinyin": "nà",
+    "level": 1,
+    "vi": "đó, kia",
+    "reviewed": false
+  },
+  {
+    "word": "呢",
+    "pinyin": "ne",
+    "level": 1,
+    "vi": "thế, nhỉ (trợ từ)",
+    "reviewed": false
+  },
+  {
+    "word": "能",
+    "pinyin": "néng",
+    "level": 1,
+    "vi": "có thể",
+    "reviewed": false
+  },
+  {
+    "word": "你",
+    "pinyin": "nǐ",
+    "level": 1,
+    "vi": "bạn",
+    "reviewed": false
+  },
+  {
+    "word": "年",
+    "pinyin": "nián",
+    "level": 1,
+    "vi": "năm",
+    "reviewed": false
+  },
+  {
+    "word": "女儿",
+    "pinyin": "nǚ'ér",
+    "level": 1,
+    "vi": "con gái",
+    "reviewed": false
+  },
+  {
+    "word": "朋友",
+    "pinyin": "péngyou",
+    "level": 1,
+    "vi": "bạn bè",
+    "reviewed": false
+  },
+  {
+    "word": "漂亮",
+    "pinyin": "piàoliang",
+    "level": 1,
+    "vi": "xinh đẹp",
+    "reviewed": false
+  },
+  {
+    "word": "苹果",
+    "pinyin": "píngguǒ",
+    "level": 1,
+    "vi": "quả táo",
+    "reviewed": false
+  },
+  {
+    "word": "七",
+    "pinyin": "qī",
+    "level": 1,
+    "vi": "bảy",
+    "reviewed": false
+  },
+  {
+    "word": "钱",
+    "pinyin": "qián",
+    "level": 1,
+    "vi": "tiền",
+    "reviewed": false
+  },
+  {
+    "word": "前面",
+    "pinyin": "qiánmiàn",
+    "level": 1,
+    "vi": "phía trước",
+    "reviewed": false
+  },
+  {
+    "word": "请",
+    "pinyin": "qǐng",
+    "level": 1,
+    "vi": "mời, xin",
+    "reviewed": false
+  },
+  {
+    "word": "去",
+    "pinyin": "qù",
+    "level": 1,
+    "vi": "đi",
+    "reviewed": false
+  },
+  {
+    "word": "热",
+    "pinyin": "rè",
+    "level": 1,
+    "vi": "nóng",
+    "reviewed": false
+  },
+  {
+    "word": "人",
+    "pinyin": "rén",
+    "level": 1,
+    "vi": "người",
+    "reviewed": false
+  },
+  {
+    "word": "认识",
+    "pinyin": "rènshi",
+    "level": 1,
+    "vi": "quen biết",
+    "reviewed": false
+  },
+  {
+    "word": "三",
+    "pinyin": "sān",
+    "level": 1,
+    "vi": "ba",
+    "reviewed": false
+  },
+  {
+    "word": "商店",
+    "pinyin": "shāngdiàn",
+    "level": 1,
+    "vi": "cửa hàng",
+    "reviewed": false
+  },
+  {
+    "word": "上",
+    "pinyin": "shàng",
+    "level": 1,
+    "vi": "trên, lên",
+    "reviewed": false
+  },
+  {
+    "word": "上午",
+    "pinyin": "shàngwǔ",
+    "level": 1,
+    "vi": "buổi sáng",
+    "reviewed": false
+  },
+  {
+    "word": "少",
+    "pinyin": "shǎo",
+    "level": 1,
+    "vi": "ít",
+    "reviewed": false
+  },
+  {
+    "word": "谁",
+    "pinyin": "shéi",
+    "level": 1,
+    "vi": "ai",
+    "reviewed": false
+  },
+  {
+    "word": "什么",
+    "pinyin": "shénme",
+    "level": 1,
+    "vi": "cái gì",
+    "reviewed": false
+  },
+  {
+    "word": "十",
+    "pinyin": "shí",
+    "level": 1,
+    "vi": "mười",
+    "reviewed": false
+  },
+  {
+    "word": "时候",
+    "pinyin": "shíhou",
+    "level": 1,
+    "vi": "lúc, khi",
+    "reviewed": false
+  },
+  {
+    "word": "是",
+    "pinyin": "shì",
+    "level": 1,
+    "vi": "là",
+    "reviewed": false
+  },
+  {
+    "word": "书",
+    "pinyin": "shū",
+    "level": 1,
+    "vi": "sách",
+    "reviewed": false
+  },
+  {
+    "word": "水",
+    "pinyin": "shuǐ",
+    "level": 1,
+    "vi": "nước",
+    "reviewed": false
+  },
+  {
+    "word": "水果",
+    "pinyin": "shuǐguǒ",
+    "level": 1,
+    "vi": "hoa quả",
+    "reviewed": false
+  },
+  {
+    "word": "睡觉",
+    "pinyin": "shuìjiào",
+    "level": 1,
+    "vi": "ngủ",
+    "reviewed": false
+  },
+  {
+    "word": "说",
+    "pinyin": "shuō",
+    "level": 1,
+    "vi": "nói",
+    "reviewed": false
+  },
+  {
+    "word": "四",
+    "pinyin": "sì",
+    "level": 1,
+    "vi": "bốn",
+    "reviewed": false
+  },
+  {
+    "word": "岁",
+    "pinyin": "suì",
+    "level": 1,
+    "vi": "tuổi",
+    "reviewed": false
+  },
+  {
+    "word": "他",
+    "pinyin": "tā",
+    "level": 1,
+    "vi": "anh ấy",
+    "reviewed": false
+  },
+  {
+    "word": "她",
+    "pinyin": "tā",
+    "level": 1,
+    "vi": "cô ấy",
+    "reviewed": false
+  },
+  {
+    "word": "太",
+    "pinyin": "tài",
+    "level": 1,
+    "vi": "quá, lắm",
+    "reviewed": false
+  },
+  {
+    "word": "天气",
+    "pinyin": "tiānqì",
+    "level": 1,
+    "vi": "thời tiết",
+    "reviewed": false
+  },
+  {
+    "word": "听",
+    "pinyin": "tīng",
+    "level": 1,
+    "vi": "nghe",
+    "reviewed": false
+  },
+  {
+    "word": "同学",
+    "pinyin": "tóngxué",
+    "level": 1,
+    "vi": "bạn học",
+    "reviewed": false
+  },
+  {
+    "word": "喂",
+    "pinyin": "wèi",
+    "level": 1,
+    "vi": "a lô",
+    "reviewed": false
+  },
+  {
+    "word": "我",
+    "pinyin": "wǒ",
+    "level": 1,
+    "vi": "tôi",
+    "reviewed": false
+  },
+  {
+    "word": "我们",
+    "pinyin": "wǒmen",
+    "level": 1,
+    "vi": "chúng tôi",
+    "reviewed": false
+  },
+  {
+    "word": "五",
+    "pinyin": "wǔ",
+    "level": 1,
+    "vi": "năm (số 5)",
+    "reviewed": false
+  },
+  {
+    "word": "喜欢",
+    "pinyin": "xǐhuan",
+    "level": 1,
+    "vi": "thích",
+    "reviewed": false
+  },
+  {
+    "word": "下",
+    "pinyin": "xià",
+    "level": 1,
+    "vi": "dưới, xuống",
+    "reviewed": false
+  },
+  {
+    "word": "下午",
+    "pinyin": "xiàwǔ",
+    "level": 1,
+    "vi": "buổi chiều",
+    "reviewed": false
+  },
+  {
+    "word": "下雨",
+    "pinyin": "xiàyǔ",
+    "level": 1,
+    "vi": "mưa",
+    "reviewed": false
+  },
+  {
+    "word": "先生",
+    "pinyin": "xiānsheng",
+    "level": 1,
+    "vi": "ông, ngài",
+    "reviewed": false
+  },
+  {
+    "word": "现在",
+    "pinyin": "xiànzài",
+    "level": 1,
+    "vi": "bây giờ",
+    "reviewed": false
+  },
+  {
+    "word": "想",
+    "pinyin": "xiǎng",
+    "level": 1,
+    "vi": "muốn, nhớ, nghĩ",
+    "reviewed": false
+  },
+  {
+    "word": "小",
+    "pinyin": "xiǎo",
+    "level": 1,
+    "vi": "nhỏ, bé",
+    "reviewed": false
+  },
+  {
+    "word": "小姐",
+    "pinyin": "xiǎojiě",
+    "level": 1,
+    "vi": "cô, tiểu thư",
+    "reviewed": false
+  },
+  {
+    "word": "些",
+    "pinyin": "xiē",
+    "level": 1,
+    "vi": "một vài, những",
+    "reviewed": false
+  },
+  {
+    "word": "写",
+    "pinyin": "xiě",
+    "level": 1,
+    "vi": "viết",
+    "reviewed": false
+  },
+  {
+    "word": "谢谢",
+    "pinyin": "xièxie",
+    "level": 1,
+    "vi": "cảm ơn",
+    "reviewed": false
+  },
+  {
+    "word": "星期",
+    "pinyin": "xīngqī",
+    "level": 1,
+    "vi": "tuần, thứ",
+    "reviewed": false
+  },
+  {
+    "word": "学生",
+    "pinyin": "xuésheng",
+    "level": 1,
+    "vi": "học sinh",
+    "reviewed": false
+  },
+  {
+    "word": "学习",
+    "pinyin": "xuéxí",
+    "level": 1,
+    "vi": "học tập",
+    "reviewed": false
+  },
+  {
+    "word": "学校",
+    "pinyin": "xuéxiào",
+    "level": 1,
+    "vi": "trường học",
+    "reviewed": false
+  },
+  {
+    "word": "一",
+    "pinyin": "yī",
+    "level": 1,
+    "vi": "một",
+    "reviewed": false
+  },
+  {
+    "word": "衣服",
+    "pinyin": "yīfu",
+    "level": 1,
+    "vi": "quần áo",
+    "reviewed": false
+  },
+  {
+    "word": "医生",
+    "pinyin": "yīshēng",
+    "level": 1,
+    "vi": "bác sĩ",
+    "reviewed": false
+  },
+  {
+    "word": "医院",
+    "pinyin": "yīyuàn",
+    "level": 1,
+    "vi": "bệnh viện",
+    "reviewed": false
+  },
+  {
+    "word": "椅子",
+    "pinyin": "yǐzi",
+    "level": 1,
+    "vi": "cái ghế",
+    "reviewed": false
+  },
+  {
+    "word": "有",
+    "pinyin": "yǒu",
+    "level": 1,
+    "vi": "có",
+    "reviewed": false
+  },
+  {
+    "word": "月",
+    "pinyin": "yuè",
+    "level": 1,
+    "vi": "tháng, mặt trăng",
+    "reviewed": false
+  },
+  {
+    "word": "在",
+    "pinyin": "zài",
+    "level": 1,
+    "vi": "ở, đang",
+    "reviewed": false
+  },
+  {
+    "word": "再见",
+    "pinyin": "zàijiàn",
+    "level": 1,
+    "vi": "tạm biệt",
+    "reviewed": false
+  },
+  {
+    "word": "怎么",
+    "pinyin": "zěnme",
+    "level": 1,
+    "vi": "như thế nào",
+    "reviewed": false
+  },
+  {
+    "word": "怎么样",
+    "pinyin": "zěnmeyàng",
+    "level": 1,
+    "vi": "thế nào",
+    "reviewed": false
+  },
+  {
+    "word": "这",
+    "pinyin": "zhè",
+    "level": 1,
+    "vi": "này, đây",
+    "reviewed": false
+  },
+  {
+    "word": "中国",
+    "pinyin": "Zhōngguó",
+    "level": 1,
+    "vi": "Trung Quốc",
+    "reviewed": false
+  },
+  {
+    "word": "中午",
+    "pinyin": "zhōngwǔ",
+    "level": 1,
+    "vi": "buổi trưa",
+    "reviewed": false
+  },
+  {
+    "word": "住",
+    "pinyin": "zhù",
+    "level": 1,
+    "vi": "sống, ở",
+    "reviewed": false
+  },
+  {
+    "word": "桌子",
+    "pinyin": "zhuōzi",
+    "level": 1,
+    "vi": "cái bàn",
+    "reviewed": false
+  },
+  {
+    "word": "字",
+    "pinyin": "zì",
+    "level": 1,
+    "vi": "chữ",
+    "reviewed": false
+  },
+  {
+    "word": "昨天",
+    "pinyin": "zuótiān",
+    "level": 1,
+    "vi": "hôm qua",
+    "reviewed": false
+  },
+  {
+    "word": "坐",
+    "pinyin": "zuò",
+    "level": 1,
+    "vi": "ngồi",
+    "reviewed": false
+  },
+  {
+    "word": "做",
+    "pinyin": "zuò",
+    "level": 1,
+    "vi": "làm",
+    "reviewed": false
+  },
+  {
+    "word": "你好",
+    "pinyin": "nǐ hǎo",
+    "level": 1,
+    "vi": "xin chào",
+    "reviewed": false
+  },
+  {
+    "word": "吧",
+    "pinyin": "ba",
+    "level": 2,
+    "vi": "nhé, đi (trợ từ)",
+    "reviewed": false
+  },
+  {
+    "word": "白",
+    "pinyin": "bái",
+    "level": 2,
+    "vi": "trắng",
+    "reviewed": false
+  },
+  {
+    "word": "百",
+    "pinyin": "bǎi",
+    "level": 2,
+    "vi": "trăm",
+    "reviewed": false
+  },
+  {
+    "word": "帮助",
+    "pinyin": "bāngzhù",
+    "level": 2,
+    "vi": "giúp đỡ",
+    "reviewed": false
+  },
+  {
+    "word": "报纸",
+    "pinyin": "bàozhǐ",
+    "level": 2,
+    "vi": "báo giấy",
+    "reviewed": false
+  },
+  {
+    "word": "比",
+    "pinyin": "bǐ",
+    "level": 2,
+    "vi": "so với",
+    "reviewed": false
+  },
+  {
+    "word": "别",
+    "pinyin": "bié",
+    "level": 2,
+    "vi": "đừng",
+    "reviewed": false
+  },
+  {
+    "word": "长",
+    "pinyin": "cháng",
+    "level": 2,
+    "vi": "dài",
+    "reviewed": false
+  },
+  {
+    "word": "唱歌",
+    "pinyin": "chànggē",
+    "level": 2,
+    "vi": "hát",
+    "reviewed": false
+  },
+  {
+    "word": "出",
+    "pinyin": "chū",
+    "level": 2,
+    "vi": "ra, xuất",
+    "reviewed": false
+  },
+  {
+    "word": "穿",
+    "pinyin": "chuān",
+    "level": 2,
+    "vi": "mặc",
+    "reviewed": false
+  },
+  {
+    "word": "次",
+    "pinyin": "cì",
+    "level": 2,
+    "vi": "lần",
+    "reviewed": false
+  },
+  {
+    "word": "从",
+    "pinyin": "cóng",
+    "level": 2,
+    "vi": "từ",
+    "reviewed": false
+  },
+  {
+    "word": "错",
+    "pinyin": "cuò",
+    "level": 2,
+    "vi": "sai",
+    "reviewed": false
+  },
+  {
+    "word": "打篮球",
+    "pinyin": "dǎ lánqiú",
+    "level": 2,
+    "vi": "chơi bóng rổ",
+    "reviewed": false
+  },
+  {
+    "word": "大家",
+    "pinyin": "dàjiā",
+    "level": 2,
+    "vi": "mọi người",
+    "reviewed": false
+  },
+  {
+    "word": "但是",
+    "pinyin": "dànshì",
+    "level": 2,
+    "vi": "nhưng",
+    "reviewed": false
+  },
+  {
+    "word": "到",
+    "pinyin": "dào",
+    "level": 2,
+    "vi": "đến, tới",
+    "reviewed": false
+  },
+  {
+    "word": "得",
+    "pinyin": "de",
+    "level": 2,
+    "vi": "được (bổ ngữ)",
+    "reviewed": false
+  },
+  {
+    "word": "等",
+    "pinyin": "děng",
+    "level": 2,
+    "vi": "đợi, chờ",
+    "reviewed": false
+  },
+  {
+    "word": "弟弟",
+    "pinyin": "dìdi",
+    "level": 2,
+    "vi": "em trai",
+    "reviewed": false
+  },
+  {
+    "word": "第一",
+    "pinyin": "dì-yī",
+    "level": 2,
+    "vi": "thứ nhất",
+    "reviewed": false
+  },
+  {
+    "word": "懂",
+    "pinyin": "dǒng",
+    "level": 2,
+    "vi": "hiểu",
+    "reviewed": false
+  },
+  {
+    "word": "对",
+    "pinyin": "duì",
+    "level": 2,
+    "vi": "đúng, đối với",
+    "reviewed": false
+  },
+  {
+    "word": "房间",
+    "pinyin": "fángjiān",
+    "level": 2,
+    "vi": "căn phòng",
+    "reviewed": false
+  },
+  {
+    "word": "非常",
+    "pinyin": "fēicháng",
+    "level": 2,
+    "vi": "vô cùng, rất",
+    "reviewed": false
+  },
+  {
+    "word": "服务员",
+    "pinyin": "fúwùyuán",
+    "level": 2,
+    "vi": "nhân viên phục vụ",
+    "reviewed": false
+  },
+  {
+    "word": "高",
+    "pinyin": "gāo",
+    "level": 2,
+    "vi": "cao",
+    "reviewed": false
+  },
+  {
+    "word": "告诉",
+    "pinyin": "gàosu",
+    "level": 2,
+    "vi": "nói cho, bảo",
+    "reviewed": false
+  },
+  {
+    "word": "哥哥",
+    "pinyin": "gēge",
+    "level": 2,
+    "vi": "anh trai",
+    "reviewed": false
+  },
+  {
+    "word": "给",
+    "pinyin": "gěi",
+    "level": 2,
+    "vi": "cho, đưa",
+    "reviewed": false
+  },
+  {
+    "word": "公共汽车",
+    "pinyin": "gōnggòng qìchē",
+    "level": 2,
+    "vi": "xe buýt",
+    "reviewed": false
+  },
+  {
+    "word": "公司",
+    "pinyin": "gōngsī",
+    "level": 2,
+    "vi": "công ty",
+    "reviewed": false
+  },
+  {
+    "word": "狗子",
+    "pinyin": "gǒuzi",
+    "level": 2,
+    "vi": "chú chó",
+    "reviewed": false
+  },
+  {
+    "word": "贵",
+    "pinyin": "guì",
+    "level": 2,
+    "vi": "đắt, quý",
+    "reviewed": false
+  },
+  {
+    "word": "过",
+    "pinyin": "guò",
+    "level": 2,
+    "vi": "qua, từng",
+    "reviewed": false
+  },
+  {
+    "word": "还",
+    "pinyin": "hái",
+    "level": 2,
+    "vi": "vẫn, còn",
+    "reviewed": false
+  },
+  {
+    "word": "孩子",
+    "pinyin": "háizi",
+    "level": 2,
+    "vi": "trẻ em, con cái",
+    "reviewed": false
+  },
+  {
+    "word": "好吃",
+    "pinyin": "hǎochī",
+    "level": 2,
+    "vi": "ngon",
+    "reviewed": false
+  },
+  {
+    "word": "黑",
+    "pinyin": "hēi",
+    "level": 2,
+    "vi": "đen",
+    "reviewed": false
+  },
+  {
+    "word": "红",
+    "pinyin": "hóng",
+    "level": 2,
+    "vi": "đỏ",
+    "reviewed": false
+  },
+  {
+    "word": "火车站",
+    "pinyin": "huǒchēzhàn",
+    "level": 2,
+    "vi": "ga tàu hỏa",
+    "reviewed": false
+  },
+  {
+    "word": "机场",
+    "pinyin": "jīchǎng",
+    "level": 2,
+    "vi": "sân bay",
+    "reviewed": false
+  },
+  {
+    "word": "鸡蛋",
+    "pinyin": "jīdàn",
+    "level": 2,
+    "vi": "trứng gà",
+    "reviewed": false
+  },
+  {
+    "word": "件",
+    "pinyin": "jiàn",
+    "level": 2,
+    "vi": "chiếc, cái (áo/việc)",
+    "reviewed": false
+  },
+  {
+    "word": "教室",
+    "pinyin": "jiàoshì",
+    "level": 2,
+    "vi": "phòng học",
+    "reviewed": false
+  },
+  {
+    "word": "姐姐",
+    "pinyin": "jiějie",
+    "level": 2,
+    "vi": "chị gái",
+    "reviewed": false
+  },
+  {
+    "word": "介绍",
+    "pinyin": "jièshào",
+    "level": 2,
+    "vi": "giới thiệu",
+    "reviewed": false
+  },
+  {
+    "word": "进",
+    "pinyin": "jìn",
+    "level": 2,
+    "vi": "vào",
+    "reviewed": false
+  },
+  {
+    "word": "近",
+    "pinyin": "jìn",
+    "level": 2,
+    "vi": "gần",
+    "reviewed": false
+  },
+  {
+    "word": "就",
+    "pinyin": "jiù",
+    "level": 2,
+    "vi": "thì, liền, ngay",
+    "reviewed": false
+  },
+  {
+    "word": "觉得",
+    "pinyin": "juéde",
+    "level": 2,
+    "vi": "cảm thấy",
+    "reviewed": false
+  },
+  {
+    "word": "咖啡",
+    "pinyin": "kāfēi",
+    "level": 2,
+    "vi": "cà phê",
+    "reviewed": false
+  },
+  {
+    "word": "开始",
+    "pinyin": "kāishǐ",
+    "level": 2,
+    "vi": "bắt đầu",
+    "reviewed": false
+  },
+  {
+    "word": "考试",
+    "pinyin": "kǎoshì",
+    "level": 2,
+    "vi": "thi cử, kỳ thi",
+    "reviewed": false
+  },
+  {
+    "word": "可能",
+    "pinyin": "kěnéng",
+    "level": 2,
+    "vi": "có lẽ, có thể",
+    "reviewed": false
+  },
+  {
+    "word": "可以",
+    "pinyin": "kěyǐ",
+    "level": 2,
+    "vi": "có thể, được",
+    "reviewed": false
+  },
+  {
+    "word": "课",
+    "pinyin": "kè",
+    "level": 2,
+    "vi": "tiết học, bài học",
+    "reviewed": false
+  },
+  {
+    "word": "快",
+    "pinyin": "kuài",
+    "level": 2,
+    "vi": "nhanh",
+    "reviewed": false
+  },
+  {
+    "word": "快乐",
+    "pinyin": "kuàilè",
+    "level": 2,
+    "vi": "vui vẻ",
+    "reviewed": false
+  },
+  {
+    "word": "累",
+    "pinyin": "lèi",
+    "level": 2,
+    "vi": "mệt",
+    "reviewed": false
+  },
+  {
+    "word": "离",
+    "pinyin": "lí",
+    "level": 2,
+    "vi": "cách (khoảng cách)",
+    "reviewed": false
+  },
+  {
+    "word": "两",
+    "pinyin": "liǎng",
+    "level": 2,
+    "vi": "hai (số lượng)",
+    "reviewed": false
+  },
+  {
+    "word": "路",
+    "pinyin": "lù",
+    "level": 2,
+    "vi": "đường",
+    "reviewed": false
+  },
+  {
+    "word": "旅游",
+    "pinyin": "lǚyóu",
+    "level": 2,
+    "vi": "du lịch",
+    "reviewed": false
+  },
+  {
+    "word": "卖",
+    "pinyin": "mài",
+    "level": 2,
+    "vi": "bán",
+    "reviewed": false
+  },
+  {
+    "word": "慢",
+    "pinyin": "màn",
+    "level": 2,
+    "vi": "chậm",
+    "reviewed": false
+  },
+  {
+    "word": "忙",
+    "pinyin": "máng",
+    "level": 2,
+    "vi": "bận",
+    "reviewed": false
+  },
+  {
+    "word": "每",
+    "pinyin": "měi",
+    "level": 2,
+    "vi": "mỗi",
+    "reviewed": false
+  },
+  {
+    "word": "妹妹",
+    "pinyin": "mèimei",
+    "level": 2,
+    "vi": "em gái",
+    "reviewed": false
+  },
+  {
+    "word": "门",
+    "pinyin": "mén",
+    "level": 2,
+    "vi": "cửa",
+    "reviewed": false
+  },
+  {
+    "word": "面条",
+    "pinyin": "miàntiáo",
+    "level": 2,
+    "vi": "mì sợi",
+    "reviewed": false
+  },
+  {
+    "word": "男",
+    "pinyin": "nán",
+    "level": 2,
+    "vi": "nam",
+    "reviewed": false
+  },
+  {
+    "word": "您",
+    "pinyin": "nín",
+    "level": 2,
+    "vi": "ngài, ông/bà (kính trọng)",
+    "reviewed": false
+  },
+  {
+    "word": "牛奶",
+    "pinyin": "niúnǎi",
+    "level": 2,
+    "vi": "sữa bò",
+    "reviewed": false
+  },
+  {
+    "word": "女",
+    "pinyin": "nǚ",
+    "level": 2,
+    "vi": "nữ",
+    "reviewed": false
+  },
+  {
+    "word": "旁边",
+    "pinyin": "pángbiān",
+    "level": 2,
+    "vi": "bên cạnh",
+    "reviewed": false
+  },
+  {
+    "word": "跑步",
+    "pinyin": "pǎobù",
+    "level": 2,
+    "vi": "chạy bộ",
+    "reviewed": false
+  },
+  {
+    "word": "便宜",
+    "pinyin": "piányi",
+    "level": 2,
+    "vi": "rẻ",
+    "reviewed": false
+  },
+  {
+    "word": "票",
+    "pinyin": "piào",
+    "level": 2,
+    "vi": "vé",
+    "reviewed": false
+  },
+  {
+    "word": "妻子",
+    "pinyin": "qīzi",
+    "level": 2,
+    "vi": "vợ",
+    "reviewed": false
+  },
+  {
+    "word": "起床",
+    "pinyin": "qǐchuáng",
+    "level": 2,
+    "vi": "thức dậy",
+    "reviewed": false
+  },
+  {
+    "word": "千",
+    "pinyin": "qiān",
+    "level": 2,
+    "vi": "nghìn",
+    "reviewed": false
+  },
+  {
+    "word": "铅笔",
+    "pinyin": "qiānbǐ",
+    "level": 2,
+    "vi": "bút chì",
+    "reviewed": false
+  },
+  {
+    "word": "晴",
+    "pinyin": "qíng",
+    "level": 2,
+    "vi": "nắng, quang đãng",
+    "reviewed": false
+  },
+  {
+    "word": "去年",
+    "pinyin": "qùnián",
+    "level": 2,
+    "vi": "năm ngoái",
+    "reviewed": false
+  },
+  {
+    "word": "让",
+    "pinyin": "ràng",
+    "level": 2,
+    "vi": "nhường, bảo, để",
+    "reviewed": false
+  },
+  {
+    "word": "日",
+    "pinyin": "rì",
+    "level": 2,
+    "vi": "ngày",
+    "reviewed": false
+  },
+  {
+    "word": "上班",
+    "pinyin": "shàngbān",
+    "level": 2,
+    "vi": "đi làm",
+    "reviewed": false
+  },
+  {
+    "word": "身体",
+    "pinyin": "shēntǐ",
+    "level": 2,
+    "vi": "cơ thể, sức khỏe",
+    "reviewed": false
+  },
+  {
+    "word": "生病",
+    "pinyin": "shēngbìng",
+    "level": 2,
+    "vi": "bị ốm",
+    "reviewed": false
+  },
+  {
+    "word": "生日",
+    "pinyin": "shēngrì",
+    "level": 2,
+    "vi": "sinh nhật",
+    "reviewed": false
+  },
+  {
+    "word": "时间",
+    "pinyin": "shíjiān",
+    "level": 2,
+    "vi": "thời gian",
+    "reviewed": false
+  },
+  {
+    "word": "事情",
+    "pinyin": "shìqing",
+    "level": 2,
+    "vi": "sự việc, công việc",
+    "reviewed": false
+  },
+  {
+    "word": "手表",
+    "pinyin": "shǒubiǎo",
+    "level": 2,
+    "vi": "đồng hồ đeo tay",
+    "reviewed": false
+  },
+  {
+    "word": "手机",
+    "pinyin": "shǒujī",
+    "level": 2,
+    "vi": "điện thoại di động",
+    "reviewed": false
+  },
+  {
+    "word": "送",
+    "pinyin": "sòng",
+    "level": 2,
+    "vi": "tặng, tiễn, giao",
+    "reviewed": false
+  },
+  {
+    "word": "虽然",
+    "pinyin": "suīrán",
+    "level": 2,
+    "vi": "tuy rằng",
+    "reviewed": false
+  },
+  {
+    "word": "所以",
+    "pinyin": "suǒyǐ",
+    "level": 2,
+    "vi": "cho nên",
+    "reviewed": false
+  },
+  {
+    "word": "它",
+    "pinyin": "tā",
+    "level": 2,
+    "vi": "nó",
+    "reviewed": false
+  },
+  {
+    "word": "踢足球",
+    "pinyin": "tī zúqiú",
+    "level": 2,
+    "vi": "đá bóng",
+    "reviewed": false
+  },
+  {
+    "word": "题",
+    "pinyin": "tí",
+    "level": 2,
+    "vi": "câu hỏi, đề bài",
+    "reviewed": false
+  },
+  {
+    "word": "跳舞",
+    "pinyin": "tiàowǔ",
+    "level": 2,
+    "vi": "nhảy múa",
+    "reviewed": false
+  },
+  {
+    "word": "外",
+    "pinyin": "wài",
+    "level": 2,
+    "vi": "ngoài",
+    "reviewed": false
+  },
+  {
+    "word": "完",
+    "pinyin": "wán",
+    "level": 2,
+    "vi": "xong, hết",
+    "reviewed": false
+  },
+  {
+    "word": "玩",
+    "pinyin": "wán",
+    "level": 2,
+    "vi": "chơi",
+    "reviewed": false
+  },
+  {
+    "word": "晚上",
+    "pinyin": "wǎnshang",
+    "level": 2,
+    "vi": "buổi tối",
+    "reviewed": false
+  },
+  {
+    "word": "为什么",
+    "pinyin": "wèishénme",
+    "level": 2,
+    "vi": "tại sao",
+    "reviewed": false
+  },
+  {
+    "word": "问",
+    "pinyin": "wèn",
+    "level": 2,
+    "vi": "hỏi",
+    "reviewed": false
+  },
+  {
+    "word": "问题",
+    "pinyin": "wèntí",
+    "level": 2,
+    "vi": "vấn đề, câu hỏi",
+    "reviewed": false
+  },
+  {
+    "word": "西瓜",
+    "pinyin": "xīguā",
+    "level": 2,
+    "vi": "dưa hấu",
+    "reviewed": false
+  },
+  {
+    "word": "希望",
+    "pinyin": "xīwàng",
+    "level": 2,
+    "vi": "hy vọng",
+    "reviewed": false
+  },
+  {
+    "word": "洗",
+    "pinyin": "xǐ",
+    "level": 2,
+    "vi": "rửa, giặt",
+    "reviewed": false
+  },
+  {
+    "word": "小时",
+    "pinyin": "xiǎoshí",
+    "level": 2,
+    "vi": "tiếng đồng hồ, giờ",
+    "reviewed": false
+  },
+  {
+    "word": "笑",
+    "pinyin": "xiào",
+    "level": 2,
+    "vi": "cười",
+    "reviewed": false
+  },
+  {
+    "word": "新",
+    "pinyin": "xīn",
+    "level": 2,
+    "vi": "mới",
+    "reviewed": false
+  },
+  {
+    "word": "姓",
+    "pinyin": "xìng",
+    "level": 2,
+    "vi": "họ (tên họ)",
+    "reviewed": false
+  },
+  {
+    "word": "休息",
+    "pinyin": "xiūxi",
+    "level": 2,
+    "vi": "nghỉ ngơi",
+    "reviewed": false
+  },
+  {
+    "word": "雪",
+    "pinyin": "xuě",
+    "level": 2,
+    "vi": "tuyết",
+    "reviewed": false
+  },
+  {
+    "word": "颜色",
+    "pinyin": "yánsè",
+    "level": 2,
+    "vi": "màu sắc",
+    "reviewed": false
+  },
+  {
+    "word": "眼睛",
+    "pinyin": "yǎnjing",
+    "level": 2,
+    "vi": "đôi mắt",
+    "reviewed": false
+  },
+  {
+    "word": "羊肉",
+    "pinyin": "yángròu",
+    "level": 2,
+    "vi": "thịt cừu",
+    "reviewed": false
+  },
+  {
+    "word": "药",
+    "pinyin": "yào",
+    "level": 2,
+    "vi": "thuốc",
+    "reviewed": false
+  },
+  {
+    "word": "要",
+    "pinyin": "yào",
+    "level": 2,
+    "vi": "muốn, cần, phải",
+    "reviewed": false
+  },
+  {
+    "word": "也",
+    "pinyin": "yě",
+    "level": 2,
+    "vi": "cũng",
+    "reviewed": false
+  },
+  {
+    "word": "已经",
+    "pinyin": "yǐjīng",
+    "level": 2,
+    "vi": "đã",
+    "reviewed": false
+  },
+  {
+    "word": "一起",
+    "pinyin": "yīqǐ",
+    "level": 2,
+    "vi": "cùng nhau",
+    "reviewed": false
+  },
+  {
+    "word": "意思",
+    "pinyin": "yìsi",
+    "level": 2,
+    "vi": "ý nghĩa",
+    "reviewed": false
+  },
+  {
+    "word": "阴",
+    "pinyin": "yīn",
+    "level": 2,
+    "vi": "âm u, râm",
+    "reviewed": false
+  },
+  {
+    "word": "因为",
+    "pinyin": "yīnwèi",
+    "level": 2,
+    "vi": "bởi vì",
+    "reviewed": false
+  },
+  {
+    "word": "游泳",
+    "pinyin": "yóuyǒng",
+    "level": 2,
+    "vi": "bơi lội",
+    "reviewed": false
+  },
+  {
+    "word": "右边",
+    "pinyin": "yòubiān",
+    "level": 2,
+    "vi": "bên phải",
+    "reviewed": false
+  },
+  {
+    "word": "鱼",
+    "pinyin": "yú",
+    "level": 2,
+    "vi": "cá",
+    "reviewed": false
+  },
+  {
+    "word": "元",
+    "pinyin": "yuán",
+    "level": 2,
+    "vi": "đồng (Nhân dân tệ)",
+    "reviewed": false
+  },
+  {
+    "word": "远",
+    "pinyin": "yuǎn",
+    "level": 2,
+    "vi": "xa",
+    "reviewed": false
+  },
+  {
+    "word": "运动",
+    "pinyin": "yùndòng",
+    "level": 2,
+    "vi": "vận động, thể thao",
+    "reviewed": false
+  },
+  {
+    "word": "再",
+    "pinyin": "zài",
+    "level": 2,
+    "vi": "lại, nữa",
+    "reviewed": false
+  },
+  {
+    "word": "早上",
+    "pinyin": "zǎoshang",
+    "level": 2,
+    "vi": "buổi sáng sớm",
+    "reviewed": false
+  },
+  {
+    "word": "张",
+    "pinyin": "zhāng",
+    "level": 2,
+    "vi": "tờ, tấm (lượng từ)",
+    "reviewed": false
+  },
+  {
+    "word": "丈夫",
+    "pinyin": "zhàngfu",
+    "level": 2,
+    "vi": "chồng",
+    "reviewed": false
+  },
+  {
+    "word": "找",
+    "pinyin": "zhǎo",
+    "level": 2,
+    "vi": "tìm",
+    "reviewed": false
+  },
+  {
+    "word": "着",
+    "pinyin": "zhe",
+    "level": 2,
+    "vi": "đang (trợ từ)",
+    "reviewed": false
+  },
+  {
+    "word": "真",
+    "pinyin": "zhēn",
+    "level": 2,
+    "vi": "thật",
+    "reviewed": false
+  },
+  {
+    "word": "正在",
+    "pinyin": "zhèngzài",
+    "level": 2,
+    "vi": "đang",
+    "reviewed": false
+  },
+  {
+    "word": "知道",
+    "pinyin": "zhīdào",
+    "level": 2,
+    "vi": "biết",
+    "reviewed": false
+  },
+  {
+    "word": "准备",
+    "pinyin": "zhǔnbèi",
+    "level": 2,
+    "vi": "chuẩn bị",
+    "reviewed": false
+  },
+  {
+    "word": "自行车",
+    "pinyin": "zìxíngchē",
+    "level": 2,
+    "vi": "xe đạp",
+    "reviewed": false
+  },
+  {
+    "word": "走",
+    "pinyin": "zǒu",
+    "level": 2,
+    "vi": "đi, đi bộ",
+    "reviewed": false
+  },
+  {
+    "word": "最",
+    "pinyin": "zùi",
+    "level": 2,
+    "vi": "nhất",
+    "reviewed": false
+  },
+  {
+    "word": "左边",
+    "pinyin": "zuǒbiān",
+    "level": 2,
+    "vi": "bên trái",
+    "reviewed": false
+  },
+  {
+    "word": "阿姨",
+    "pinyin": "āyí",
+    "level": 3,
+    "vi": "dì, cô",
+    "reviewed": false
+  },
+  {
+    "word": "啊",
+    "pinyin": "a",
+    "level": 3,
+    "vi": "à, ôi (thán từ)",
+    "reviewed": false
+  },
+  {
+    "word": "矮",
+    "pinyin": "ǎi",
+    "level": 3,
+    "vi": "thấp, lùn",
+    "reviewed": false
+  },
+  {
+    "word": "爱好",
+    "pinyin": "àihào",
+    "level": 3,
+    "vi": "sở thích",
+    "reviewed": false
+  },
+  {
+    "word": "安静",
+    "pinyin": "ānjìng",
+    "level": 3,
+    "vi": "yên tĩnh",
+    "reviewed": false
+  },
+  {
+    "word": "把",
+    "pinyin": "bǎ",
+    "level": 3,
+    "vi": "đem, lấy (giới từ)",
+    "reviewed": false
+  },
+  {
+    "word": "班",
+    "pinyin": "bān",
+    "level": 3,
+    "vi": "lớp, ca làm",
+    "reviewed": false
+  },
+  {
+    "word": "搬",
+    "pinyin": "bān",
+    "level": 3,
+    "vi": "chuyển, dọn",
+    "reviewed": false
+  },
+  {
+    "word": "办法",
+    "pinyin": "bànfǎ",
+    "level": 3,
+    "vi": "biện pháp, cách",
+    "reviewed": false
+  },
+  {
+    "word": "办公室",
+    "pinyin": "bàngōngshì",
+    "level": 3,
+    "vi": "văn phòng",
+    "reviewed": false
+  },
+  {
+    "word": "半",
+    "pinyin": "bàn",
+    "level": 3,
+    "vi": "một nửa",
+    "reviewed": false
+  },
+  {
+    "word": "帮忙",
+    "pinyin": "bāngmáng",
+    "level": 3,
+    "vi": "giúp đỡ",
+    "reviewed": false
+  },
+  {
+    "word": "包",
+    "pinyin": "bāo",
+    "level": 3,
+    "vi": "túi, gói",
+    "reviewed": false
+  },
+  {
+    "word": "饱",
+    "pinyin": "bǎo",
+    "level": 3,
+    "vi": "no",
+    "reviewed": false
+  },
+  {
+    "word": "北方",
+    "pinyin": "běifāng",
+    "level": 3,
+    "vi": "phương Bắc",
+    "reviewed": false
+  },
+  {
+    "word": "被",
+    "pinyin": "bèi",
+    "level": 3,
+    "vi": "bị, được",
+    "reviewed": false
+  },
+  {
+    "word": "鼻子",
+    "pinyin": "bízi",
+    "level": 3,
+    "vi": "cái mũi",
+    "reviewed": false
+  },
+  {
+    "word": "比较",
+    "pinyin": "bǐjiào",
+    "level": 3,
+    "vi": "tương đối, so sánh",
+    "reviewed": false
+  },
+  {
+    "word": "比赛",
+    "pinyin": "bǐsài",
+    "level": 3,
+    "vi": "thi đấu, trận đấu",
+    "reviewed": false
+  },
+  {
+    "word": "必须",
+    "pinyin": "bìxū",
+    "level": 3,
+    "vi": "phải, bắt buộc",
+    "reviewed": false
+  },
+  {
+    "word": "变化",
+    "pinyin": "biànhuà",
+    "level": 3,
+    "vi": "thay đổi",
+    "reviewed": false
+  },
+  {
+    "word": "表示",
+    "pinyin": "biǎoshì",
+    "level": 3,
+    "vi": "biểu thị, bày tỏ",
+    "reviewed": false
+  },
+  {
+    "word": "表演",
+    "pinyin": "biǎoyǎn",
+    "level": 3,
+    "vi": "biểu diễn",
+    "reviewed": false
+  },
+  {
+    "word": "别人",
+    "pinyin": "biérén",
+    "level": 3,
+    "vi": "người khác",
+    "reviewed": false
+  },
+  {
+    "word": "宾馆",
+    "pinyin": "bīnguǎn",
+    "level": 3,
+    "vi": "khách sạn",
+    "reviewed": false
+  },
+  {
+    "word": "冰箱",
+    "pinyin": "bīngxiāng",
+    "level": 3,
+    "vi": "tủ lạnh",
+    "reviewed": false
+  },
+  {
+    "word": "才",
+    "pinyin": "cái",
+    "level": 3,
+    "vi": "mới",
+    "reviewed": false
+  },
+  {
+    "word": "菜单",
+    "pinyin": "càidān",
+    "level": 3,
+    "vi": "thực đơn",
+    "reviewed": false
+  },
+  {
+    "word": "参加",
+    "pinyin": "cānjiā",
+    "level": 3,
+    "vi": "tham gia",
+    "reviewed": false
+  },
+  {
+    "word": "草",
+    "pinyin": "cǎo",
+    "level": 3,
+    "vi": "cỏ",
+    "reviewed": false
+  },
+  {
+    "word": "层",
+    "pinyin": "céng",
+    "level": 3,
+    "vi": "tầng",
+    "reviewed": false
+  },
+  {
+    "word": "差",
+    "pinyin": "chà",
+    "level": 3,
+    "vi": "kém, thiếu",
+    "reviewed": false
+  },
+  {
+    "word": "超市",
+    "pinyin": "chāoshì",
+    "level": 3,
+    "vi": "siêu thị",
+    "reviewed": false
+  },
+  {
+    "word": "衬衫",
+    "pinyin": "chènshān",
+    "level": 3,
+    "vi": "áo sơ mi",
+    "reviewed": false
+  },
+  {
+    "word": "成绩",
+    "pinyin": "chéngjì",
+    "level": 3,
+    "vi": "thành tích",
+    "reviewed": false
+  },
+  {
+    "word": "城市",
+    "pinyin": "chéngshì",
+    "level": 3,
+    "vi": "thành phố",
+    "reviewed": false
+  },
+  {
+    "word": "迟到",
+    "pinyin": "chídào",
+    "level": 3,
+    "vi": "đến muộn",
+    "reviewed": false
+  },
+  {
+    "word": "出现",
+    "pinyin": "chūxiàn",
+    "level": 3,
+    "vi": "xuất hiện",
+    "reviewed": false
+  },
+  {
+    "word": "除了",
+    "pinyin": "chúle",
+    "level": 3,
+    "vi": "ngoài ra, trừ",
+    "reviewed": false
+  },
+  {
+    "word": "船",
+    "pinyin": "chuán",
+    "level": 3,
+    "vi": "thuyền, tàu",
+    "reviewed": false
+  },
+  {
+    "word": "春",
+    "pinyin": "chūn",
+    "level": 3,
+    "vi": "mùa xuân",
+    "reviewed": false
+  },
+  {
+    "word": "词典",
+    "pinyin": "cídiǎn",
+    "level": 3,
+    "vi": "từ điển",
+    "reviewed": false
+  },
+  {
+    "word": "聪明",
+    "pinyin": "cōngming",
+    "level": 3,
+    "vi": "thông minh",
+    "reviewed": false
+  },
+  {
+    "word": "打扫",
+    "pinyin": "dǎsǎo",
+    "level": 3,
+    "vi": "quét dọn",
+    "reviewed": false
+  },
+  {
+    "word": "打算",
+    "pinyin": "dǎsuàn",
+    "level": 3,
+    "vi": "dự định",
+    "reviewed": false
+  },
+  {
+    "word": "带",
+    "pinyin": "dài",
+    "level": 3,
+    "vi": "mang theo, dẫn",
+    "reviewed": false
+  },
+  {
+    "word": "担心",
+    "pinyin": "dānxīn",
+    "level": 3,
+    "vi": "lo lắng",
+    "reviewed": false
+  },
+  {
+    "word": "蛋糕",
+    "pinyin": "dàngāo",
+    "level": 3,
+    "vi": "bánh kem",
+    "reviewed": false
+  },
+  {
+    "word": "当然",
+    "pinyin": "dāngrán",
+    "level": 3,
+    "vi": "đương nhiên",
+    "reviewed": false
+  },
+  {
+    "word": "地",
+    "pinyin": "de",
+    "level": 3,
+    "vi": "một cách (trợ từ)",
+    "reviewed": false
+  },
+  {
+    "word": "灯",
+    "pinyin": "dēng",
+    "level": 3,
+    "vi": "đèn",
+    "reviewed": false
+  },
+  {
+    "word": "低",
+    "pinyin": "dī",
+    "level": 3,
+    "vi": "thấp",
+    "reviewed": false
+  },
+  {
+    "word": "地方",
+    "pinyin": "dìfang",
+    "level": 3,
+    "vi": "nơi, địa phương",
+    "reviewed": false
+  },
+  {
+    "word": "地铁",
+    "pinyin": "dìtiě",
+    "level": 3,
+    "vi": "tàu điện ngầm",
+    "reviewed": false
+  },
+  {
+    "word": "地图",
+    "pinyin": "dìtú",
+    "level": 3,
+    "vi": "bản đồ",
+    "reviewed": false
+  },
+  {
+    "word": "电梯",
+    "pinyin": "diàntī",
+    "level": 3,
+    "vi": "thang máy",
+    "reviewed": false
+  },
+  {
+    "word": "电子邮件",
+    "pinyin": "diànzǐ yóujiàn",
+    "level": 3,
+    "vi": "email, thư điện tử",
+    "reviewed": false
+  },
+  {
+    "word": "东",
+    "pinyin": "dōng",
+    "level": 3,
+    "vi": "hướng Đông",
+    "reviewed": false
+  },
+  {
+    "word": "冬",
+    "pinyin": "dōng",
+    "level": 3,
+    "vi": "mùa đông",
+    "reviewed": false
+  },
+  {
+    "word": "动物",
+    "pinyin": "dòngwù",
+    "level": 3,
+    "vi": "động vật",
+    "reviewed": false
+  },
+  {
+    "word": "短",
+    "pinyin": "duǎn",
+    "level": 3,
+    "vi": "ngắn",
+    "reviewed": false
+  },
+  {
+    "word": "段",
+    "pinyin": "duàn",
+    "level": 3,
+    "vi": "đoạn, quãng",
+    "reviewed": false
+  },
+  {
+    "word": "锻炼",
+    "pinyin": "duànliàn",
+    "level": 3,
+    "vi": "rèn luyện",
+    "reviewed": false
+  },
+  {
+    "word": "多么",
+    "pinyin": "duōme",
+    "level": 3,
+    "vi": "biết bao",
+    "reviewed": false
+  },
+  {
+    "word": "饿",
+    "pinyin": "è",
+    "level": 3,
+    "vi": "đói",
+    "reviewed": false
+  },
+  {
+    "word": "而且",
+    "pinyin": "érqiě",
+    "level": 3,
+    "vi": "hơn nữa",
+    "reviewed": false
+  },
+  {
+    "word": "耳朵",
+    "pinyin": "ěrduo",
+    "level": 3,
+    "vi": "tai",
+    "reviewed": false
+  },
+  {
+    "word": "发烧",
+    "pinyin": "fāshāo",
+    "level": 3,
+    "vi": "bị sốt",
+    "reviewed": false
+  },
+  {
+    "word": "发现",
+    "pinyin": "fāxiàn",
+    "level": 3,
+    "vi": "phát hiện",
+    "reviewed": false
+  },
+  {
+    "word": "方便",
+    "pinyin": "fāngbiàn",
+    "level": 3,
+    "vi": "thuận tiện",
+    "reviewed": false
+  },
+  {
+    "word": "放",
+    "pinyin": "fàng",
+    "level": 3,
+    "vi": "đặt, để, thả",
+    "reviewed": false
+  },
+  {
+    "word": "放心",
+    "pinyin": "fàngxīn",
+    "level": 3,
+    "vi": "yên tâm",
+    "reviewed": false
+  },
+  {
+    "word": "分",
+    "pinyin": "fēn",
+    "level": 3,
+    "vi": "phút, điểm, chia",
+    "reviewed": false
+  },
+  {
+    "word": "附近",
+    "pinyin": "fùjìn",
+    "level": 3,
+    "vi": "gần đây, lân cận",
+    "reviewed": false
+  },
+  {
+    "word": "复习",
+    "pinyin": "fùxí",
+    "level": 3,
+    "vi": "ôn tập",
+    "reviewed": false
+  },
+  {
+    "word": "干净",
+    "pinyin": "gānjìng",
+    "level": 3,
+    "vi": "sạch sẽ",
+    "reviewed": false
+  },
+  {
+    "word": "敢",
+    "pinyin": "gǎn",
+    "level": 3,
+    "vi": "dám",
+    "reviewed": false
+  },
+  {
+    "word": "感冒",
+    "pinyin": "gǎnmào",
+    "level": 3,
+    "vi": "cảm cúm",
+    "reviewed": false
+  },
+  {
+    "word": "刚才",
+    "pinyin": "gāngcái",
+    "level": 3,
+    "vi": "vừa nãy",
+    "reviewed": false
+  },
+  {
+    "word": "跟",
+    "pinyin": "gēn",
+    "level": 3,
+    "vi": "với, theo",
+    "reviewed": false
+  },
+  {
+    "word": "根据",
+    "pinyin": "gēnjù",
+    "level": 3,
+    "vi": "căn cứ vào",
+    "reviewed": false
+  },
+  {
+    "word": "更",
+    "pinyin": "gèng",
+    "level": 3,
+    "vi": "hơn, càng",
+    "reviewed": false
+  },
+  {
+    "word": "公斤",
+    "pinyin": "gōngjīn",
+    "level": 3,
+    "vi": "kilôgam",
+    "reviewed": false
+  },
+  {
+    "word": "公园",
+    "pinyin": "gōngyuán",
+    "level": 3,
+    "vi": "công viên",
+    "reviewed": false
+  },
+  {
+    "word": "故事",
+    "pinyin": "gùshi",
+    "level": 3,
+    "vi": "câu chuyện",
+    "reviewed": false
+  },
+  {
+    "word": "刮风",
+    "pinyin": "guāfēng",
+    "level": 3,
+    "vi": "thổi gió",
+    "reviewed": false
+  },
+  {
+    "word": "关",
+    "pinyin": "guān",
+    "level": 3,
+    "vi": "đóng, tắt",
+    "reviewed": false
+  },
+  {
+    "word": "关系",
+    "pinyin": "guānxi",
+    "level": 3,
+    "vi": "quan hệ",
+    "reviewed": false
+  },
+  {
+    "word": "关心",
+    "pinyin": "guānxīn",
+    "level": 3,
+    "vi": "quan tâm",
+    "reviewed": false
+  },
+  {
+    "word": "关于",
+    "pinyin": "guānyú",
+    "level": 3,
+    "vi": "về (vấn đề)",
+    "reviewed": false
+  },
+  {
+    "word": "国家",
+    "pinyin": "guójiā",
+    "level": 3,
+    "vi": "quốc gia",
+    "reviewed": false
+  },
+  {
+    "word": "果汁",
+    "pinyin": "guǒzhī",
+    "level": 3,
+    "vi": "nước ép trái cây",
+    "reviewed": false
+  },
+  {
+    "word": "过去",
+    "pinyin": "guòqù",
+    "level": 3,
+    "vi": "quá khứ, đi qua",
+    "reviewed": false
+  },
+  {
+    "word": "还是",
+    "pinyin": "háishi",
+    "level": 3,
+    "vi": "hay là, vẫn",
+    "reviewed": false
+  },
+  {
+    "word": "害怕",
+    "pinyin": "hàipà",
+    "level": 3,
+    "vi": "sợ hãi",
+    "reviewed": false
+  },
+  {
+    "word": "河",
+    "pinyin": "hé",
+    "level": 3,
+    "vi": "sông",
+    "reviewed": false
+  },
+  {
+    "word": "黑板",
+    "pinyin": "hēibǎn",
+    "level": 3,
+    "vi": "bảng đen",
+    "reviewed": false
+  },
+  {
+    "word": "护照",
+    "pinyin": "hùzhào",
+    "level": 3,
+    "vi": "hộ chiếu",
+    "reviewed": false
+  },
+  {
+    "word": "花",
+    "pinyin": "huā",
+    "level": 3,
+    "vi": "hoa, tiêu (tiền)",
+    "reviewed": false
+  },
+  {
+    "word": "花园",
+    "pinyin": "huāyuán",
+    "level": 3,
+    "vi": "vườn hoa",
+    "reviewed": false
+  },
+  {
+    "word": "画",
+    "pinyin": "huà",
+    "level": 3,
+    "vi": "vẽ, bức tranh",
+    "reviewed": false
+  },
+  {
+    "word": "坏",
+    "pinyin": "huài",
+    "level": 3,
+    "vi": "hỏng, xấu",
+    "reviewed": false
+  },
+  {
+    "word": "欢迎",
+    "pinyin": "huānyíng",
+    "level": 3,
+    "vi": "hoan nghênh",
+    "reviewed": false
+  },
+  {
+    "word": "环境",
+    "pinyin": "huánjìng",
+    "level": 3,
+    "vi": "môi trường",
+    "reviewed": false
+  },
+  {
+    "word": "换",
+    "pinyin": "huàn",
+    "level": 3,
+    "vi": "đổi",
+    "reviewed": false
+  },
+  {
+    "word": "黄",
+    "pinyin": "huáng",
+    "level": 3,
+    "vi": "màu vàng",
+    "reviewed": false
+  },
+  {
+    "word": "回答",
+    "pinyin": "huídá",
+    "level": 3,
+    "vi": "trả lời",
+    "reviewed": false
+  },
+  {
+    "word": "会议",
+    "pinyin": "huìyì",
+    "level": 3,
+    "vi": "cuộc họp",
+    "reviewed": false
+  },
+  {
+    "word": "或者",
+    "pinyin": "huòzhě",
+    "level": 3,
+    "vi": "hoặc là",
+    "reviewed": false
+  },
+  {
+    "word": "几乎",
+    "pinyin": "jīhū",
+    "level": 3,
+    "vi": "hầu như",
+    "reviewed": false
+  },
+  {
+    "word": "机会",
+    "pinyin": "jīhuì",
+    "level": 3,
+    "vi": "cơ hội",
+    "reviewed": false
+  },
+  {
+    "word": "极",
+    "pinyin": "jí",
+    "level": 3,
+    "vi": "cực kỳ",
+    "reviewed": false
+  },
+  {
+    "word": "记得",
+    "pinyin": "jìde",
+    "level": 3,
+    "vi": "nhớ",
+    "reviewed": false
+  },
+  {
+    "word": "季节",
+    "pinyin": "jìjié",
+    "level": 3,
+    "vi": "mùa",
+    "reviewed": false
+  },
+  {
+    "word": "检查",
+    "pinyin": "jiǎnchá",
+    "level": 3,
+    "vi": "kiểm tra",
+    "reviewed": false
+  },
+  {
+    "word": "简单",
+    "pinyin": "jiǎndān",
+    "level": 3,
+    "vi": "đơn giản",
+    "reviewed": false
+  },
+  {
+    "word": "健康",
+    "pinyin": "jiànkāng",
+    "level": 3,
+    "vi": "khỏe mạnh, sức khỏe",
+    "reviewed": false
+  },
+  {
+    "word": "见面",
+    "pinyin": "jiànmiàn",
+    "level": 3,
+    "vi": "gặp mặt",
+    "reviewed": false
+  },
+  {
+    "word": "讲",
+    "pinyin": "jiǎng",
+    "level": 3,
+    "vi": "nói, giảng",
+    "reviewed": false
+  },
+  {
+    "word": "教",
+    "pinyin": "jiāo",
+    "level": 3,
+    "vi": "dạy",
+    "reviewed": false
+  },
+  {
+    "word": "角",
+    "pinyin": "jiǎo",
+    "level": 3,
+    "vi": "góc, hào (tiền)",
+    "reviewed": false
+  },
+  {
+    "word": "脚",
+    "pinyin": "jiǎo",
+    "level": 3,
+    "vi": "bàn chân",
+    "reviewed": false
+  },
+  {
+    "word": "接",
+    "pinyin": "jiē",
+    "level": 3,
+    "vi": "đón, nhận",
+    "reviewed": false
+  },
+  {
+    "word": "街道",
+    "pinyin": "jiēdào",
+    "level": 3,
+    "vi": "đường phố",
+    "reviewed": false
+  },
+  {
+    "word": "结婚",
+    "pinyin": "jiéhūn",
+    "level": 3,
+    "vi": "kết hôn",
+    "reviewed": false
+  },
+  {
+    "word": "结束",
+    "pinyin": "jiéshù",
+    "level": 3,
+    "vi": "kết thúc",
+    "reviewed": false
+  },
+  {
+    "word": "节目",
+    "pinyin": "jiémù",
+    "level": 3,
+    "vi": "chương trình",
+    "reviewed": false
+  },
+  {
+    "word": "节日",
+    "pinyin": "jiérì",
+    "level": 3,
+    "vi": "ngày lễ",
+    "reviewed": false
+  },
+  {
+    "word": "解决",
+    "pinyin": "jiějué",
+    "level": 3,
+    "vi": "giải quyết",
+    "reviewed": false
+  },
+  {
+    "word": "借",
+    "pinyin": "jiè",
+    "level": 3,
+    "vi": "mượn, cho vay",
+    "reviewed": false
+  },
+  {
+    "word": "经常",
+    "pinyin": "jīngcháng",
+    "level": 3,
+    "vi": "thường xuyên",
+    "reviewed": false
+  },
+  {
+    "word": "经过",
+    "pinyin": "jīngguò",
+    "level": 3,
+    "vi": "trải qua, đi qua",
+    "reviewed": false
+  },
+  {
+    "word": "经理",
+    "pinyin": "jīnglǐ",
+    "level": 3,
+    "vi": "giám đốc",
+    "reviewed": false
+  },
+  {
+    "word": "久",
+    "pinyin": "jiǔ",
+    "level": 3,
+    "vi": "lâu",
+    "reviewed": false
+  },
+  {
+    "word": "旧",
+    "pinyin": "jiù",
+    "level": 3,
+    "vi": "cũ",
+    "reviewed": false
+  },
+  {
+    "word": "举行",
+    "pinyin": "jǔxíng",
+    "level": 3,
+    "vi": "tổ chức",
+    "reviewed": false
+  },
+  {
+    "word": "句子",
+    "pinyin": "jùzi",
+    "level": 3,
+    "vi": "câu",
+    "reviewed": false
+  },
+  {
+    "word": "决定",
+    "pinyin": "juédìng",
+    "level": 3,
+    "vi": "quyết định",
+    "reviewed": false
+  },
+  {
+    "word": "渴",
+    "pinyin": "kě",
+    "level": 3,
+    "vi": "khát",
+    "reviewed": false
+  },
+  {
+    "word": "可爱",
+    "pinyin": "kě'ài",
+    "level": 3,
+    "vi": "đáng yêu",
+    "reviewed": false
+  },
+  {
+    "word": "刻",
+    "pinyin": "kè",
+    "level": 3,
+    "vi": "khắc (15 phút)",
+    "reviewed": false
+  },
+  {
+    "word": "客人",
+    "pinyin": "kèrén",
+    "level": 3,
+    "vi": "khách",
+    "reviewed": false
+  },
+  {
+    "word": "空调",
+    "pinyin": "kōngtiáo",
+    "level": 3,
+    "vi": "điều hòa",
+    "reviewed": false
+  },
+  {
+    "word": "口",
+    "pinyin": "kǒu",
+    "level": 3,
+    "vi": "miệng, nhân khẩu",
+    "reviewed": false
+  },
+  {
+    "word": "哭",
+    "pinyin": "kū",
+    "level": 3,
+    "vi": "khóc",
+    "reviewed": false
+  },
+  {
+    "word": "裤子",
+    "pinyin": "kùzi",
+    "level": 3,
+    "vi": "quần",
+    "reviewed": false
+  },
+  {
+    "word": "筷子",
+    "pinyin": "kuàizi",
+    "level": 3,
+    "vi": "đũa",
+    "reviewed": false
+  },
+  {
+    "word": "蓝",
+    "pinyin": "lán",
+    "level": 3,
+    "vi": "xanh dương",
+    "reviewed": false
+  },
+  {
+    "word": "老",
+    "pinyin": "lǎo",
+    "level": 3,
+    "vi": "già, cũ",
+    "reviewed": false
+  },
+  {
+    "word": "离开",
+    "pinyin": "líkāi",
+    "level": 3,
+    "vi": "rời khỏi",
+    "reviewed": false
+  },
+  {
+    "word": "礼物",
+    "pinyin": "lǐwù",
+    "level": 3,
+    "vi": "quà tặng",
+    "reviewed": false
+  },
+  {
+    "word": "历史",
+    "pinyin": "lìshǐ",
+    "level": 3,
+    "vi": "lịch sử",
+    "reviewed": false
+  },
+  {
+    "word": "脸",
+    "pinyin": "liǎn",
+    "level": 3,
+    "vi": "khuôn mặt",
+    "reviewed": false
+  },
+  {
+    "word": "练习",
+    "pinyin": "liànxí",
+    "level": 3,
+    "vi": "luyện tập",
+    "reviewed": false
+  },
+  {
+    "word": "辆",
+    "pinyin": "liàng",
+    "level": 3,
+    "vi": "chiếc (xe)",
+    "reviewed": false
+  },
+  {
+    "word": "了解",
+    "pinyin": "liǎojiě",
+    "level": 3,
+    "vi": "hiểu rõ",
+    "reviewed": false
+  },
+  {
+    "word": "邻居",
+    "pinyin": "línjū",
+    "level": 3,
+    "vi": "hàng xóm",
+    "reviewed": false
+  },
+  {
+    "word": "留学",
+    "pinyin": "liúxué",
+    "level": 3,
+    "vi": "du học",
+    "reviewed": false
+  },
+  {
+    "word": "楼",
+    "pinyin": "lóu",
+    "level": 3,
+    "vi": "tòa nhà, tầng",
+    "reviewed": false
+  },
+  {
+    "word": "绿",
+    "pinyin": "lǜ",
+    "level": 3,
+    "vi": "xanh lá",
+    "reviewed": false
+  },
+  {
+    "word": "马",
+    "pinyin": "mǎ",
+    "level": 3,
+    "vi": "con ngựa",
+    "reviewed": false
+  },
+  {
+    "word": "马上",
+    "pinyin": "mǎshàng",
+    "level": 3,
+    "vi": "lập tức, ngay",
+    "reviewed": false
+  },
+  {
+    "word": "满意",
+    "pinyin": "mǎnyì",
+    "level": 3,
+    "vi": "hài lòng",
+    "reviewed": false
+  },
+  {
+    "word": "帽子",
+    "pinyin": "màozi",
+    "level": 3,
+    "vi": "cái mũ",
+    "reviewed": false
+  },
+  {
+    "word": "米",
+    "pinyin": "mǐ",
+    "level": 3,
+    "vi": "mét, gạo",
+    "reviewed": false
+  },
+  {
+    "word": "面包",
+    "pinyin": "miànbāo",
+    "level": 3,
+    "vi": "bánh mì",
+    "reviewed": false
+  },
+  {
+    "word": "面条儿",
+    "pinyin": "miàntiáor",
+    "level": 3,
+    "vi": "mì sợi",
+    "reviewed": false
+  },
+  {
+    "word": "明白",
+    "pinyin": "míngbai",
+    "level": 3,
+    "vi": "hiểu rõ",
+    "reviewed": false
+  },
+  {
+    "word": "拿",
+    "pinyin": "ná",
+    "level": 3,
+    "vi": "cầm, lấy",
+    "reviewed": false
+  },
+  {
+    "word": "奶奶",
+    "pinyin": "nǎinai",
+    "level": 3,
+    "vi": "bà nội",
+    "reviewed": false
+  },
+  {
+    "word": "南",
+    "pinyin": "nán",
+    "level": 3,
+    "vi": "phương Nam",
+    "reviewed": false
+  },
+  {
+    "word": "难",
+    "pinyin": "nán",
+    "level": 3,
+    "vi": "khó",
+    "reviewed": false
+  },
+  {
+    "word": "难过",
+    "pinyin": "nánguò",
+    "level": 3,
+    "vi": "buồn bã",
+    "reviewed": false
+  },
+  {
+    "word": "年级",
+    "pinyin": "niánjí",
+    "level": 3,
+    "vi": "lớp, năm học",
+    "reviewed": false
+  },
+  {
+    "word": "年轻",
+    "pinyin": "niánqīng",
+    "level": 3,
+    "vi": "trẻ tuổi",
+    "reviewed": false
+  },
+  {
+    "word": "鸟",
+    "pinyin": "niǎo",
+    "level": 3,
+    "vi": "con chim",
+    "reviewed": false
+  },
+  {
+    "word": "努力",
+    "pinyin": "nǔlì",
+    "level": 3,
+    "vi": "nỗ lực, cố gắng",
+    "reviewed": false
+  },
+  {
+    "word": "爬山",
+    "pinyin": "páshān",
+    "level": 3,
+    "vi": "leo núi",
+    "reviewed": false
+  },
+  {
+    "word": "盘子",
+    "pinyin": "pánzi",
+    "level": 3,
+    "vi": "cái đĩa",
+    "reviewed": false
+  },
+  {
+    "word": "胖",
+    "pinyin": "pàng",
+    "level": 3,
+    "vi": "béo",
+    "reviewed": false
+  },
+  {
+    "word": "啤酒",
+    "pinyin": "píjiǔ",
+    "level": 3,
+    "vi": "bia",
+    "reviewed": false
+  },
+  {
+    "word": "葡萄",
+    "pinyin": "pútao",
+    "level": 3,
+    "vi": "nho",
+    "reviewed": false
+  },
+  {
+    "word": "普通话",
+    "pinyin": "pǔtōnghuà",
+    "level": 3,
+    "vi": "tiếng phổ thông",
+    "reviewed": false
+  },
+  {
+    "word": "其实",
+    "pinyin": "qíshí",
+    "level": 3,
+    "vi": "thực ra",
+    "reviewed": false
+  },
+  {
+    "word": "其他",
+    "pinyin": "qítā",
+    "level": 3,
+    "vi": "khác",
+    "reviewed": false
+  },
+  {
+    "word": "骑",
+    "pinyin": "qí",
+    "level": 3,
+    "vi": "cưỡi, đi (xe đạp)",
+    "reviewed": false
+  },
+  {
+    "word": "奇怪",
+    "pinyin": "qíguài",
+    "level": 3,
+    "vi": "kỳ lạ",
+    "reviewed": false
+  },
+  {
+    "word": "起来",
+    "pinyin": "qǐlái",
+    "level": 3,
+    "vi": "đứng dậy, lên",
+    "reviewed": false
+  },
+  {
+    "word": "起飞",
+    "pinyin": "qǐfēi",
+    "level": 3,
+    "vi": "cất cánh",
+    "reviewed": false
+  },
+  {
+    "word": "清楚",
+    "pinyin": "qīngchu",
+    "level": 3,
+    "vi": "rõ ràng",
+    "reviewed": false
+  },
+  {
+    "word": "请假",
+    "pinyin": "qǐngjià",
+    "level": 3,
+    "vi": "xin nghỉ phép",
+    "reviewed": false
+  },
+  {
+    "word": "秋",
+    "pinyin": "qiū",
+    "level": 3,
+    "vi": "mùa thu",
+    "reviewed": false
+  },
+  {
+    "word": "裙子",
+    "pinyin": "qúnzi",
+    "level": 3,
+    "vi": "váy",
+    "reviewed": false
+  },
+  {
+    "word": "然后",
+    "pinyin": "ránhòu",
+    "level": 3,
+    "vi": "sau đó",
+    "reviewed": false
+  },
+  {
+    "word": "热情",
+    "pinyin": "rèqíng",
+    "level": 3,
+    "vi": "nhiệt tình",
+    "reviewed": false
+  },
+  {
+    "word": "认为",
+    "pinyin": "rènwéi",
+    "level": 3,
+    "vi": "cho rằng",
+    "reviewed": false
+  },
+  {
+    "word": "认真",
+    "pinyin": "rènzhēn",
+    "level": 3,
+    "vi": "nghiêm túc",
+    "reviewed": false
+  },
+  {
+    "word": "容易",
+    "pinyin": "róngyì",
+    "level": 3,
+    "vi": "dễ dàng",
+    "reviewed": false
+  },
+  {
+    "word": "如果",
+    "pinyin": "rúguǒ",
+    "level": 3,
+    "vi": "nếu như",
+    "reviewed": false
+  },
+  {
+    "word": "伞",
+    "pinyin": "sǎn",
+    "level": 3,
+    "vi": "cái ô, dù",
+    "reviewed": false
+  },
+  {
+    "word": "上网",
+    "pinyin": "shàngwǎng",
+    "level": 3,
+    "vi": "lên mạng",
+    "reviewed": false
+  },
+  {
+    "word": "生气",
+    "pinyin": "shēngqì",
+    "level": 3,
+    "vi": "tức giận",
+    "reviewed": false
+  },
+  {
+    "word": "声音",
+    "pinyin": "shēngyīn",
+    "level": 3,
+    "vi": "âm thanh, giọng",
+    "reviewed": false
+  },
+  {
+    "word": "使",
+    "pinyin": "shǐ",
+    "level": 3,
+    "vi": "khiến, làm cho",
+    "reviewed": false
+  },
+  {
+    "word": "世界",
+    "pinyin": "shìjiè",
+    "level": 3,
+    "vi": "thế giới",
+    "reviewed": false
+  },
+  {
+    "word": "瘦",
+    "pinyin": "shòu",
+    "level": 3,
+    "vi": "gầy",
+    "reviewed": false
+  },
+  {
+    "word": "舒服",
+    "pinyin": "shūfu",
+    "level": 3,
+    "vi": "thoải mái",
+    "reviewed": false
+  },
+  {
+    "word": "叔叔",
+    "pinyin": "shūshu",
+    "level": 3,
+    "vi": "chú",
+    "reviewed": false
+  },
+  {
+    "word": "树",
+    "pinyin": "shù",
+    "level": 3,
+    "vi": "cây",
+    "reviewed": false
+  },
+  {
+    "word": "数学",
+    "pinyin": "shùxué",
+    "level": 3,
+    "vi": "toán học",
+    "reviewed": false
+  },
+  {
+    "word": "刷牙",
+    "pinyin": "shuāyá",
+    "level": 3,
+    "vi": "đánh răng",
+    "reviewed": false
+  },
+  {
+    "word": "双",
+    "pinyin": "shuāng",
+    "level": 3,
+    "vi": "đôi, cặp",
+    "reviewed": false
+  },
+  {
+    "word": "水平",
+    "pinyin": "shuǐpíng",
+    "level": 3,
+    "vi": "trình độ",
+    "reviewed": false
+  },
+  {
+    "word": "司机",
+    "pinyin": "sījī",
+    "level": 3,
+    "vi": "tài xế",
+    "reviewed": false
+  },
+  {
+    "word": "虽然说",
+    "pinyin": "suīrán shuō",
+    "level": 3,
+    "vi": "tuy nói",
+    "reviewed": false
+  },
+  {
+    "word": "太阳",
+    "pinyin": "tàiyáng",
+    "level": 3,
+    "vi": "mặt trời",
+    "reviewed": false
+  },
+  {
+    "word": "糖",
+    "pinyin": "táng",
+    "level": 3,
+    "vi": "đường, kẹo",
+    "reviewed": false
+  },
+  {
+    "word": "特别",
+    "pinyin": "tèbié",
+    "level": 3,
+    "vi": "đặc biệt",
+    "reviewed": false
+  },
+  {
+    "word": "疼",
+    "pinyin": "téng",
+    "level": 3,
+    "vi": "đau",
+    "reviewed": false
+  },
+  {
+    "word": "提高",
+    "pinyin": "tígāo",
+    "level": 3,
+    "vi": "nâng cao",
+    "reviewed": false
+  },
+  {
+    "word": "体育",
+    "pinyin": "tǐyù",
+    "level": 3,
+    "vi": "thể dục, thể thao",
+    "reviewed": false
+  },
+  {
+    "word": "甜",
+    "pinyin": "tián",
+    "level": 3,
+    "vi": "ngọt",
+    "reviewed": false
+  },
+  {
+    "word": "条",
+    "pinyin": "tiáo",
+    "level": 3,
+    "vi": "con, cái (lượng từ)",
+    "reviewed": false
+  },
+  {
+    "word": "同事",
+    "pinyin": "tóngshì",
+    "level": 3,
+    "vi": "đồng nghiệp",
+    "reviewed": false
+  },
+  {
+    "word": "同意",
+    "pinyin": "tóngyì",
+    "level": 3,
+    "vi": "đồng ý",
+    "reviewed": false
+  },
+  {
+    "word": "头发",
+    "pinyin": "tóufa",
+    "level": 3,
+    "vi": "tóc",
+    "reviewed": false
+  },
+  {
+    "word": "突然",
+    "pinyin": "tūrán",
+    "level": 3,
+    "vi": "đột nhiên",
+    "reviewed": false
+  },
+  {
+    "word": "图书馆",
+    "pinyin": "túshūguǎn",
+    "level": 3,
+    "vi": "thư viện",
+    "reviewed": false
+  },
+  {
+    "word": "腿",
+    "pinyin": "tuǐ",
+    "level": 3,
+    "vi": "chân",
+    "reviewed": false
+  },
+  {
+    "word": "完成",
+    "pinyin": "wánchéng",
+    "level": 3,
+    "vi": "hoàn thành",
+    "reviewed": false
+  },
+  {
+    "word": "碗",
+    "pinyin": "wǎn",
+    "level": 3,
+    "vi": "cái bát",
+    "reviewed": false
+  },
+  {
+    "word": "万",
+    "pinyin": "wàn",
+    "level": 3,
+    "vi": "vạn (10 nghìn)",
+    "reviewed": false
+  },
+  {
+    "word": "忘记",
+    "pinyin": "wàngjì",
+    "level": 3,
+    "vi": "quên",
+    "reviewed": false
+  },
+  {
+    "word": "为",
+    "pinyin": "wèi",
+    "level": 3,
+    "vi": "vì, cho",
+    "reviewed": false
+  },
+  {
+    "word": "为了",
+    "pinyin": "wèile",
+    "level": 3,
+    "vi": "để, vì",
+    "reviewed": false
+  },
+  {
+    "word": "位",
+    "pinyin": "wèi",
+    "level": 3,
+    "vi": "vị (lượng từ người)",
+    "reviewed": false
+  },
+  {
+    "word": "文化",
+    "pinyin": "wénhuà",
+    "level": 3,
+    "vi": "văn hóa",
+    "reviewed": false
+  },
+  {
+    "word": "西",
+    "pinyin": "xī",
+    "level": 3,
+    "vi": "phương Tây",
+    "reviewed": false
+  },
+  {
+    "word": "习惯",
+    "pinyin": "xíguàn",
+    "level": 3,
+    "vi": "thói quen",
+    "reviewed": false
+  },
+  {
+    "word": "洗手间",
+    "pinyin": "xǐshǒujiān",
+    "level": 3,
+    "vi": "nhà vệ sinh",
+    "reviewed": false
+  },
+  {
+    "word": "洗澡",
+    "pinyin": "xǐzǎo",
+    "level": 3,
+    "vi": "tắm rửa",
+    "reviewed": false
+  },
+  {
+    "word": "夏",
+    "pinyin": "xià",
+    "level": 3,
+    "vi": "mùa hè",
+    "reviewed": false
+  },
+  {
+    "word": "先",
+    "pinyin": "xiān",
+    "level": 3,
+    "vi": "trước",
+    "reviewed": false
+  },
+  {
+    "word": "香蕉",
+    "pinyin": "xiāngjiāo",
+    "level": 3,
+    "vi": "chuối",
+    "reviewed": false
+  },
+  {
+    "word": "相同",
+    "pinyin": "xiāngtóng",
+    "level": 3,
+    "vi": "giống nhau",
+    "reviewed": false
+  },
+  {
+    "word": "相信",
+    "pinyin": "xiāngxìn",
+    "level": 3,
+    "vi": "tin tưởng",
+    "reviewed": false
+  },
+  {
+    "word": "像",
+    "pinyin": "xiàng",
+    "level": 3,
+    "vi": "giống như",
+    "reviewed": false
+  },
+  {
+    "word": "小心",
+    "pinyin": "xiǎoxīn",
+    "level": 3,
+    "vi": "cẩn thận",
+    "reviewed": false
+  },
+  {
+    "word": "校长",
+    "pinyin": "xiàozhǎng",
+    "level": 3,
+    "vi": "hiệu trưởng",
+    "reviewed": false
+  },
+  {
+    "word": "鞋",
+    "pinyin": "xié",
+    "level": 3,
+    "vi": "giày",
+    "reviewed": false
+  },
+  {
+    "word": "新闻",
+    "pinyin": "xīnwén",
+    "level": 3,
+    "vi": "tin tức",
+    "reviewed": false
+  },
+  {
+    "word": "新鲜",
+    "pinyin": "xīnxiān",
+    "level": 3,
+    "vi": "tươi mới",
+    "reviewed": false
+  },
+  {
+    "word": "信",
+    "pinyin": "xìn",
+    "level": 3,
+    "vi": "thư, tin",
+    "reviewed": false
+  },
+  {
+    "word": "行李箱",
+    "pinyin": "xínglixiāng",
+    "level": 3,
+    "vi": "vali hành lý",
+    "reviewed": false
+  },
+  {
+    "word": "兴趣",
+    "pinyin": "xìngqù",
+    "level": 3,
+    "vi": "hứng thú",
+    "reviewed": false
+  },
+  {
+    "word": "熊猫",
+    "pinyin": "xióngmāo",
+    "level": 3,
+    "vi": "gấu trúc",
+    "reviewed": false
+  },
+  {
+    "word": "需要",
+    "pinyin": "xūyào",
+    "level": 3,
+    "vi": "cần",
+    "reviewed": false
+  },
+  {
+    "word": "选择",
+    "pinyin": "xuǎnzé",
+    "level": 3,
+    "vi": "lựa chọn",
+    "reviewed": false
+  },
+  {
+    "word": "眼镜",
+    "pinyin": "yǎnjìng",
+    "level": 3,
+    "vi": "kính mắt",
+    "reviewed": false
+  },
+  {
+    "word": "要求",
+    "pinyin": "yāoqiú",
+    "level": 3,
+    "vi": "yêu cầu",
+    "reviewed": false
+  },
+  {
+    "word": "爷爷",
+    "pinyin": "yéye",
+    "level": 3,
+    "vi": "ông nội",
+    "reviewed": false
+  },
+  {
+    "word": "一定",
+    "pinyin": "yídìng",
+    "level": 3,
+    "vi": "nhất định",
+    "reviewed": false
+  },
+  {
+    "word": "一共",
+    "pinyin": "yígòng",
+    "level": 3,
+    "vi": "tổng cộng",
+    "reviewed": false
+  },
+  {
+    "word": "一会儿",
+    "pinyin": "yíhuìr",
+    "level": 3,
+    "vi": "một lát",
+    "reviewed": false
+  },
+  {
+    "word": "一样",
+    "pinyin": "yíyàng",
+    "level": 3,
+    "vi": "giống nhau",
+    "reviewed": false
+  },
+  {
+    "word": "以后",
+    "pinyin": "yǐhòu",
+    "level": 3,
+    "vi": "sau này",
+    "reviewed": false
+  },
+  {
+    "word": "以前",
+    "pinyin": "yǐqián",
+    "level": 3,
+    "vi": "trước đây",
+    "reviewed": false
+  },
+  {
+    "word": "以为",
+    "pinyin": "yǐwéi",
+    "level": 3,
+    "vi": "tưởng rằng",
+    "reviewed": false
+  },
+  {
+    "word": "一般",
+    "pinyin": "yìbān",
+    "level": 3,
+    "vi": "bình thường, thông thường",
+    "reviewed": false
+  },
+  {
+    "word": "一边",
+    "pinyin": "yìbiān",
+    "level": 3,
+    "vi": "vừa... vừa...",
+    "reviewed": false
+  },
+  {
+    "word": "一直",
+    "pinyin": "yìzhí",
+    "level": 3,
+    "vi": "luôn luôn, đi thẳng",
+    "reviewed": false
+  },
+  {
+    "word": "音乐",
+    "pinyin": "yīnyuè",
+    "level": 3,
+    "vi": "âm nhạc",
+    "reviewed": false
+  },
+  {
+    "word": "银行",
+    "pinyin": "yínháng",
+    "level": 3,
+    "vi": "ngân hàng",
+    "reviewed": false
+  },
+  {
+    "word": "应该",
+    "pinyin": "yīnggāi",
+    "level": 3,
+    "vi": "nên",
+    "reviewed": false
+  },
+  {
+    "word": "影响",
+    "pinyin": "yǐngxiǎng",
+    "level": 3,
+    "vi": "ảnh hưởng",
+    "reviewed": false
+  },
+  {
+    "word": "用",
+    "pinyin": "yòng",
+    "level": 3,
+    "vi": "dùng",
+    "reviewed": false
+  },
+  {
+    "word": "游戏",
+    "pinyin": "yóuxì",
+    "level": 3,
+    "vi": "trò chơi",
+    "reviewed": false
+  },
+  {
+    "word": "有名",
+    "pinyin": "yǒumíng",
+    "level": 3,
+    "vi": "nổi tiếng",
+    "reviewed": false
+  },
+  {
+    "word": "又",
+    "pinyin": "yòu",
+    "level": 3,
+    "vi": "lại",
+    "reviewed": false
+  },
+  {
+    "word": "遇到",
+    "pinyin": "yùdào",
+    "level": 3,
+    "vi": "gặp phải",
+    "reviewed": false
+  },
+  {
+    "word": "愿意",
+    "pinyin": "yuànyì",
+    "level": 3,
+    "vi": "bằng lòng, sẵn lòng",
+    "reviewed": false
+  },
+  {
+    "word": "越",
+    "pinyin": "yuè",
+    "level": 3,
+    "vi": "càng",
+    "reviewed": false
+  },
+  {
+    "word": "月亮",
+    "pinyin": "yuèliang",
+    "level": 3,
+    "vi": "mặt trăng",
+    "reviewed": false
+  },
+  {
+    "word": "云",
+    "pinyin": "yún",
+    "level": 3,
+    "vi": "mây",
+    "reviewed": false
+  },
+  {
+    "word": "站",
+    "pinyin": "zhàn",
+    "level": 3,
+    "vi": "đứng, trạm, ga",
+    "reviewed": false
+  },
+  {
+    "word": "照顾",
+    "pinyin": "zhàogù",
+    "level": 3,
+    "vi": "chăm sóc",
+    "reviewed": false
+  },
+  {
+    "word": "照片",
+    "pinyin": "zhàopiàn",
+    "level": 3,
+    "vi": "bức ảnh",
+    "reviewed": false
+  },
+  {
+    "word": "照相机",
+    "pinyin": "zhàoxiàngjī",
+    "level": 3,
+    "vi": "máy ảnh",
+    "reviewed": false
+  },
+  {
+    "word": "只",
+    "pinyin": "zhǐ",
+    "level": 3,
+    "vi": "chỉ",
+    "reviewed": false
+  },
+  {
+    "word": "中间",
+    "pinyin": "zhōngjiān",
+    "level": 3,
+    "vi": "ở giữa",
+    "reviewed": false
+  },
+  {
+    "word": "终于",
+    "pinyin": "zhōngyú",
+    "level": 3,
+    "vi": "cuối cùng",
+    "reviewed": false
+  },
+  {
+    "word": "种",
+    "pinyin": "zhǒng",
+    "level": 3,
+    "vi": "loại",
+    "reviewed": false
+  },
+  {
+    "word": "重要",
+    "pinyin": "zhòngyào",
+    "level": 3,
+    "vi": "quan trọng",
+    "reviewed": false
+  },
+  {
+    "word": "周末",
+    "pinyin": "zhōumò",
+    "level": 3,
+    "vi": "cuối tuần",
+    "reviewed": false
+  },
+  {
+    "word": "主要",
+    "pinyin": "zhǔyào",
+    "level": 3,
+    "vi": "chủ yếu",
+    "reviewed": false
+  },
+  {
+    "word": "祝",
+    "pinyin": "zhù",
+    "level": 3,
+    "vi": "chúc",
+    "reviewed": false
+  },
+  {
+    "word": "注意",
+    "pinyin": "zhùyì",
+    "level": 3,
+    "vi": "chú ý",
+    "reviewed": false
+  },
+  {
+    "word": "字典",
+    "pinyin": "zìdiǎn",
+    "level": 3,
+    "vi": "từ điển",
+    "reviewed": false
+  },
+  {
+    "word": "自己",
+    "pinyin": "zìjǐ",
+    "level": 3,
+    "vi": "bản thân",
+    "reviewed": false
+  },
+  {
+    "word": "总是",
+    "pinyin": "zǒngshì",
+    "level": 3,
+    "vi": "luôn luôn",
+    "reviewed": false
+  },
+  {
+    "word": "最近",
+    "pinyin": "zuìjìn",
+    "level": 3,
+    "vi": "gần đây",
+    "reviewed": false
+  },
+  {
+    "word": "作业",
+    "pinyin": "zuòyè",
+    "level": 3,
+    "vi": "bài tập về nhà",
+    "reviewed": false
+  },
+  {
+    "word": "作用",
+    "pinyin": "zuòyòng",
+    "level": 3,
+    "vi": "tác dụng",
+    "reviewed": false
+  }
+]

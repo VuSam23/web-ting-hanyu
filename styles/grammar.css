@@ -1,0 +1,203 @@
+/* Grammar Reference & Recall View — Tingflow */
+.grammar-main {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: var(--space-lg, 24px) var(--space-md, 16px);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md, 16px);
+}
+
+.grammar-header h2 {
+  margin: 0 0 4px;
+  font-size: var(--text-headline-lg, 24px);
+  color: var(--text-primary);
+}
+
+.grammar-subtitle {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-body-md, 14px);
+}
+
+.grammar-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.grammar-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.grammar-filter-btn {
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: var(--radius-pill, 9999px);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.grammar-filter-btn.is-active {
+  background: var(--accent-primary);
+  border-color: var(--accent-primary);
+  color: #ffffff;
+}
+
+.grammar-search-input {
+  flex: 1 1 240px;
+  max-width: 340px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: var(--radius-md, 10px);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: 16px;
+}
+
+.grammar-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+  gap: var(--space-md, 16px);
+}
+
+.grammar-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.grammar-card__header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.grammar-hsk-badge {
+  flex-shrink: 0;
+  padding: 3px 9px;
+  border-radius: var(--radius-pill, 9999px);
+  font-size: 12px;
+  font-weight: 700;
+  background: var(--accent-soft);
+  color: var(--accent-primary);
+}
+
+.grammar-hsk-2 {
+  background: var(--color-success-bg);
+  color: var(--color-success);
+}
+
+.grammar-hsk-3 {
+  background: var(--color-warning-bg);
+  color: var(--color-warning);
+}
+
+.grammar-card__title {
+  margin: 0;
+  font-size: 16px;
+  color: var(--text-primary);
+}
+
+.grammar-formula {
+  padding: 8px 12px;
+  border-radius: var(--radius-sm, 6px);
+  background: var(--surface-container-low);
+  color: var(--primary-deep);
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.grammar-explain {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.grammar-example {
+  padding: 10px 12px;
+  border-radius: var(--radius-md, 10px);
+  background: var(--bg-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.grammar-example__hanzi {
+  font-family: var(--font-hanzi);
+  font-size: 20px;
+  color: var(--text-primary);
+  line-height: 1.5;
+}
+
+.grammar-example__pinyin {
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.grammar-example__vi {
+  font-size: 14px;
+  color: var(--text-primary);
+}
+
+.grammar-cloze-blank {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 48px;
+  min-height: 36px;
+  padding: 0 10px;
+  margin: 0 3px;
+  border: 2px dashed var(--accent-primary);
+  border-radius: var(--radius-sm, 6px);
+  background: var(--bg-surface);
+  color: var(--accent-primary);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.grammar-card__actions {
+  margin-top: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.grammar-btn {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+}
+
+.grammar-btn.is-active {
+  background: var(--accent-soft);
+  color: var(--accent-primary);
+}
+
+.grammar-wiki-link {
+  margin-left: auto;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent-primary);
+  text-decoration: none;
+}
+
+.grammar-wiki-link:hover {
+  text-decoration: underline;
+}

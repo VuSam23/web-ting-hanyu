@@ -1,0 +1,31 @@
+# HanFlow 中文 (ting-chinese) — PROJECT_MAP.md (<= 120 dòng)
+
+## index.html (Single-file SPA, ~6100L)
+- **Navbar & Views:** `#nav-home`, `#nav-video`, `#nav-focus`, `#nav-exam`, `#nav-grammar`, `#mobile-menu`, `switchView(view)`
+- **View 1 (`#view-home`):** Hero + Interactive Demo (`demoCues`, `switchDemoTab`, `checkDemoDictation`)
+- **View 2 (`#view-video` — Studio):**
+  - Header & Library: `#studio-lesson-pills` (`renderLessonPills`, `deduplicateCustomLessons`, `getAllLessons`), `#lib-scope-tabs` (`setVideoLibraryScope`), `#video-grid` (`renderVideoLibrary`)
+  - Left Player: `#yt-player-container`, `#bilibili-player-iframe`, `#local-video-player`, `#fallback-player-overlay` (`#fallback-stage-orig`, `#fallback-stage-phonetic`, `#fallback-stage-trans`), `#studio-video-mask` (18% bottom mask), `syncPlaybackTick()`, `updateFallbackStageText()`
+  - Tab 1 (`#panel-studio-sub`): `#toggle-tone-colors`, `#btn-studio-settings` (`#studio-hsk-standard` inside `#studio-settings-popover`), `#studio-subtitles-list`, `renderStudioSubtitles()`, `highlightAndScrollCue()`, `segmentChineseWords()`
+  - Tab 2 (`#panel-studio-dictation`): `#studio-dictation-input` (IME guarded), `#btn-dictation-mode`, `#dictation-slots-grid` (underlined `*` slots, LCS + 3-level Pinyin), `#dictation-accuracy-badge`, `renderDictationSlots()`, `checkStudioDictation()`, `hintOneWordDictation()`, `revealDictationSlot()`
+  - Tab 3 (`#panel-studio-shadowing`): `#shadow-target-*`, `toggleShadowRecording()`
+- **View 3 (`#view-focus`):** Pomodoro & Ambient audio mixer
+- **View 4 (`#view-exam`):** HSK 1–6 mock exam simulator
+- **View 5 (`#view-grammar`):** `GRAMMAR_HSK_1_3` (27 points), `#grammar-level-tabs`, `#grammar-search-input`, `#grammar-cards-grid`, `renderGrammarCards()`, `toggleGrammarRecall()`, `speakGrammarSample()`
+
+## js/core/, data/ & styles/ (Shared with Tingflow)
+- `js/core/dictationSlots.js` (185L): `extractTargetHanziChars`, `gradeHanziDictation`, `gradePinyinDictation`
+- `js/core/pinyinGrader.js` (144L): `parseSingleSyllable`, `parsePinyinSyllables`, `gradePinyinSyllables`
+- `data/grammar-hsk-1-3.json` (421L): 27 HSK 1–3 grammar points
+- `data/hsk2-vocab-1-3.json` (4223L): HSK 1–3 vocabulary list
+- `styles/dictation.css` (189L) & `styles/grammar.css` (203L): HanFlow-themed dictation slots & grammar cards
+
+## backend/
+- `backend/main.py`: FastAPI server (`/api/translate`, health, YouTube transcript extraction)
+- `backend/translate.py`: Gemini/backend translation & batching helper
+- `backend/requirements.txt`, `backend/Dockerfile`, `backend/start-backend.bat`
+
+## qa/
+- `qa/test-player-sync.mjs`: Playwright E2E suite (YT controls=0, subtitle sync, offset, tones, Tingflow JSON export)
+- `qa/validator.js`: Lesson schema validator
+- `qa/MANUAL_CHECKLIST.md`: Manual QA checklist

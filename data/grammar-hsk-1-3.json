@@ -1,0 +1,421 @@
+[
+  {
+    "id": "hsk1-shi-sentence",
+    "hsk_level": 1,
+    "title": "Câu phán đoán với 是 (shì)",
+    "formula": "Chủ ngữ + 是 + Danh từ",
+    "explanation_vi": "Dùng để nối chủ ngữ với danh từ chỉ nghề nghiệp, quốc tịch hoặc định nghĩa; phủ định dùng 不是.",
+    "wiki_url": "https://resources.allsetlearning.com/chinese/grammar/Connecting_nouns_with_%22shi%22",
+    "examples": [
+      {
+        "hanzi": "我是中国学生。",
+        "pinyin": "Wǒ shì Zhōngguó xuésheng.",
+        "vi": "Tôi là học sinh Trung Quốc."
+      }
+    ],
+    "reviewed": false
+  },
+  {
+    "id": "hsk1-ma-question",
+    "hsk_level": 1,
+    "title": "Câu hỏi Có/Không với 吗 (ma)",
+    "formula": "Câu trần thuật + 吗？",
+    "explanation_vi": "Đặt trợ từ 吗 ở cuối câu trần thuật để biến thành câu hỏi Có/Không mà không cần đảo trật tự từ.",
+    "wiki_url": "https://resources.allsetlearning.com/chinese/grammar/Yes-no_questions_with_%22ma%22",
+    "examples": [
+      {
+        "hanzi": "你喝茶吗？",
+        "pinyin": "Nǐ hē chá ma?",
+        "vi": "Bạn có uống trà không?"
+      }
+    ]
+  },
+  {
+    "id": "hsk1-hen-adjective",
+    "hsk_level": 1,
+    "title": "Tính từ đi với 很 (hěn)",
+    "formula": "Chủ ngữ + 很 + Tính từ",
+    "explanation_vi": "Trong câu vị ngữ tính từ tiếng Trung, thường đặt 很 trước tính từ để câu tự nhiên, không nhất thiết mang nghĩa 'rất'.",
+    "wiki_url": "https://resources.allsetlearning.com/chinese/grammar/Simple_%22noun_%2B_adjective%22_sentences",
+    "examples": [
+      {
+        "hanzi": "今天天气很好。",
+        "pinyin": "Jīntiān tiānqì hěn hǎo.",
+        "vi": "Thời tiết hôm nay rất đẹp."
+      }
+    ]
+  },
+  {
+    "id": "hsk1-de-possession",
+    "hsk_level": 1,
+    "title": "Sở hữu với 的 (de)",
+    "formula": "Chủ sở hữu + 的 + Danh từ",
+    "explanation_vi": "Biểu thị quan hệ sở hữu hoặc thuộc về giữa hai danh từ/đại từ.",
+    "wiki_url": "https://resources.allsetlearning.com/chinese/grammar/Expressing_possession_with_%22de%22",
+    "examples": [
+      {
+        "hanzi": "这是我的汉语书。",
+        "pinyin": "Zhè shì wǒ de Hànyǔ shū.",
+        "vi": "Đây là sách tiếng Hán của tôi."
+      }
+    ],
+    "reviewed": false
+  },
+  {
+    "id": "hsk1-bu-negation",
+    "hsk_level": 1,
+    "title": "Phủ định hiện tại/tương lai với 不 (bù)",
+    "formula": "Chủ ngữ + 不 + Động từ / Tính từ",
+    "explanation_vi": "Dùng để phủ định hành động ở hiện tại, tương lai hoặc thói quen (không dùng cho 有).",
+    "wiki_url": "https://resources.allsetlearning.com/chinese/grammar/Standard_negation_with_%22bu%22",
+    "examples": [
+      {
+        "hanzi": "我今天不去商店。",
+        "pinyin": "Wǒ jīntiān bù qù shāngdiàn.",
+        "vi": "Hôm nay tôi không đi cửa hàng."
+      }
+    ]
+  },
+  {
+    "id": "hsk1-meiyou-negation",
+    "hsk_level": 1,
+    "title": "Phủ định sở hữu/quá khứ với 没有 (méiyǒu)",
+    "formula": "Chủ ngữ + 没有 + Danh từ / Động từ",
+    "explanation_vi": "Phủ định động từ 有 ('không có') hoặc phủ định hành động đã xảy ra trong quá khứ.",
+    "wiki_url": "https://resources.allsetlearning.com/chinese/grammar/Negation_of_%22you%22_with_%22mei%22",
+    "examples": [
+      {
+        "hanzi": "昨天我没有看电影。",
+        "pinyin": "Zuótiān wǒ méiyǒu kàn diànyǐng.",
+        "vi": "Hôm qua tôi không xem phim."
+      }
+    ]
+  },
+  {
+    "id": "hsk1-zai-location",
+    "hsk_level": 1,
+    "title": "Diễn tả vị trí với 在 (zài)",
+    "formula": "Chủ ngữ + 在 + Địa điểm (+ Động từ)",
+    "explanation_vi": "Chỉ vị trí tồn tại ('ở tại') hoặc nơi diễn ra hành động (đặt cụm 在 + địa điểm trước động từ).",
+    "wiki_url": "https://resources.allsetlearning.com/chinese/grammar/Expressing_location_with_%22zai..._shang/xia/li%22",
+    "examples": [
+      {
+        "hanzi": "我在家学习汉语。",
+        "pinyin": "Wǒ zài jiā xuéxí Hànyǔ.",
+        "vi": "Tôi học tiếng Hán ở nhà."
+      }
+    ]
+  },
+  {
+    "id": "hsk1-ne-followup",
+    "hsk_level": 1,
+    "title": "Câu hỏi rút gọn với 呢 (ne)",
+    "formula": "Danh từ / Đại từ + 呢？",
+    "explanation_vi": "Dùng ở cuối câu để hỏi lại dựa theo ngữ cảnh vừa nhắc ('Còn ... thì sao?').",
+    "wiki_url": "https://resources.allsetlearning.com/chinese/grammar/Asking_how_about_with_%22ne%22",
+    "examples": [
+      {
+        "hanzi": "我很好，你呢？",
+        "pinyin": "Wǒ hěn hǎo, nǐ ne?",
+        "vi": "Tôi rất khỏe, còn bạn thì sao?"
+      }
+    ]
+  },
+  {
+    "id": "hsk1-hui-ability",
+    "hsk_level": 1,
+    "title": "Kỹ năng học được với 会 (huì)",
+    "formula": "Chủ ngữ + 会 + Động từ",
+    "explanation_vi": "Diễn tả khả năng biết làm việc gì đó nhờ học tập mà có (nói tiếng Trung, lái xe, nấu ăn).",
+    "wiki_url": "https://resources.allsetlearning.com/chinese/grammar/Expressing_a_learned_skill_with_%22hui%22",
+    "examples": [
+      {
+        "hanzi": "我会写中国字。",
+        "pinyin": "Wǒ huì xiě Zhōngguó zì.",
+        "vi": "Tôi biết viết chữ Trung Quốc."
+      }
+    ],
+    "reviewed": false
+  },
+  {
+    "id": "hsk2-ba-suggestion",
+    "hsk_level": 2,
+    "title": "Đề nghị, rủ rê với 吧 (ba)",
+    "formula": "Câu + 吧！",
+    "explanation_vi": "Đặt ở cuối câu để đưa ra lời đề nghị nhẹ nhàng, rủ rê hoặc xác nhận phỏng đoán.",
+    "wiki_url": "https://resources.allsetlearning.com/chinese/grammar/Suggestions_with_%22ba%22",
+    "examples": [
+      {
+        "hanzi": "我们一起去跑步吧！",
+        "pinyin": "Wǒmen yīqǐ qù pǎobù ba!",
+        "vi": "Chúng ta cùng đi chạy bộ nhé!"
+      }
+    ]
+  },
+  {
+    "id": "hsk2-zhengzai-progressive",
+    "hsk_level": 2,
+    "title": "Hành động đang diễn ra với 正在 (zhèngzài)",
+    "formula": "Chủ ngữ + 正在 + Động từ (+ 呢)",
+    "explanation_vi": "Nhấn mạnh hành động đang xảy ra ngay tại thời điểm nói hoặc mốc thời gian nhắc tới.",
+    "wiki_url": "https://resources.allsetlearning.com/chinese/grammar/Expressing_actions_in_progress_with_%22zai%22",
+    "examples": [
+      {
+        "hanzi": "妈妈正在做米饭。",
+        "pinyin": "Māma zhèngzài zuò mǐfàn.",
+        "vi": "Mẹ đang nấu cơm."
+      }
+    ],
+    "reviewed": false
+  },
+  {
+    "id": "hsk2-guo-experience",
+    "hsk_level": 2,
+    "title": "Trải nghiệm quá khứ với 过 (guo)",
+    "formula": "Chủ ngữ + Động từ + 过 + Tân ngữ",
+    "explanation_vi": "Diễn tả từng có kinh nghiệm làm việc gì trong quá khứ (phủ định dùng 没 + Động từ + 过).",
+    "wiki_url": "https://resources.allsetlearning.com/chinese/grammar/Expressing_experiences_with_%22guo%22",
+    "examples": [
+      {
+        "hanzi": "我去过北京一次。",
+        "pinyin": "Wǒ qùguo Běijīng yī cì.",
+        "vi": "Tôi từng đến Bắc Kinh một lần."
+      }
+    ],
+    "reviewed": false
+  },
+  {
+    "id": "hsk2-bi-comparison",
+    "hsk_level": 2,
+    "title": "So sánh hơn với 比 (bǐ)",
+    "formula": "A + 比 + B + Tính từ (+ mức độ)",
+    "explanation_vi": "So sánh A hơn B ở một tính chất nào đó (không đặt 很 trước tính từ trong câu 比).",
+    "wiki_url": "https://resources.allsetlearning.com/chinese/grammar/Basic_comparisons_with_%22bi%22",
+    "examples": [
+      {
+        "hanzi": "今天比昨天冷一点。",
+        "pinyin": "Jīntiān bǐ zuótiān lěng yīdiǎn.",
+        "vi": "Hôm nay lạnh hơn hôm qua một chút."
+      }
+    ],
+    "reviewed": false
+  },
+  {
+    "id": "hsk2-suiran-danshi",
+    "hsk_level": 2,
+    "title": "Tuy... nhưng... với 虽然……但是……",
+    "formula": "虽然 + Mệnh đề 1，但是 + Mệnh đề 2",
+    "explanation_vi": "Nối hai mệnh đề tương phản ý nghĩa ('Tuy rằng... nhưng...').",
+    "wiki_url": "https://resources.allsetlearning.com/chinese/grammar/Expressing_%22although%22_with_%22suiran%22",
+    "examples": [
+      {
+        "hanzi": "虽然很累，但是我很快乐。",
+        "pinyin": "Suīrán hěn lèi, dànshì wǒ hěn kuàilè.",
+        "vi": "Tuy rất mệt nhưng tôi rất vui vẻ."
+      }
+    ],
+    "reviewed": false
+  },
+  {
+    "id": "hsk2-yinwei-suoyi",
+    "hsk_level": 2,
+    "title": "Vì... nên... với 因为……所以……",
+    "formula": "因为 + Nguyên nhân，所以 + Kết quả",
+    "explanation_vi": "Biểu thị quan hệ nhân quả rõ ràng giữa hai vế câu.",
+    "wiki_url": "https://resources.allsetlearning.com/chinese/grammar/Cause_and_effect_with_%22yinwei%22_and_%22suoyi%22",
+    "examples": [
+      {
+        "hanzi": "因为下雨，所以我坐公共汽车上班。",
+        "pinyin": "Yīnwèi xiàyǔ, suǒyǐ wǒ zuò gōnggòng qìchē shàngbān.",
+        "vi": "Vì trời mưa nên tôi đi xe buýt đi làm."
+      }
+    ],
+    "reviewed": false
+  },
+  {
+    "id": "hsk2-bie-imperative",
+    "hsk_level": 2,
+    "title": "Câu khuyên ngăn, cấm đoán với 别 (bié)",
+    "formula": "别 + Động từ (+ 了)",
+    "explanation_vi": "Dùng để khuyên hoặc yêu cầu ai đó đừng làm việc gì.",
+    "wiki_url": "https://resources.allsetlearning.com/chinese/grammar/Negative_commands_with_%22bie%22",
+    "examples": [
+      {
+        "hanzi": "太累了，别看手机了。",
+        "pinyin": "Tài lèi le, bié kàn shǒujī le.",
+        "vi": "Mệt quá rồi, đừng xem điện thoại nữa."
+      }
+    ],
+    "reviewed": false
+  },
+  {
+    "id": "hsk2-de-degree",
+    "hsk_level": 2,
+    "title": "Bổ ngữ trình độ với 得 (de)",
+    "formula": "Động từ + 得 + (很) + Tính từ",
+    "explanation_vi": "Đánh giá mức độ hoặc kết quả của một hành động ('làm ... như thế nào').",
+    "wiki_url": "https://resources.allsetlearning.com/chinese/grammar/Degree_complement",
+    "examples": [
+      {
+        "hanzi": "他的汉语说得很好。",
+        "pinyin": "Tā de Hànyǔ shuō de hěn hǎo.",
+        "vi": "Tiếng Hán của anh ấy nói rất tốt."
+      }
+    ],
+    "reviewed": false
+  },
+  {
+    "id": "hsk2-zhe-state",
+    "hsk_level": 2,
+    "title": "Trạng thái duy trì với 着 (zhe)",
+    "formula": "Động từ + 着 (+ Tân ngữ)",
+    "explanation_vi": "Diễn tả trạng thái tĩnh đang tiếp diễn sau khi hành động hoàn tất (cửa đang mở, đang mặc áo...).",
+    "wiki_url": "https://resources.allsetlearning.com/chinese/grammar/Aspect_particle_%22zhe%22",
+    "examples": [
+      {
+        "hanzi": "门开着呢。",
+        "pinyin": "Mén kāizhe ne.",
+        "vi": "Cửa đang mở đấy."
+      }
+    ],
+    "reviewed": false
+  },
+  {
+    "id": "hsk3-ba-disposal",
+    "hsk_level": 3,
+    "title": "Câu chữ 把 (bǎ)",
+    "formula": "Chủ ngữ + 把 + Tân ngữ + Động từ + thành phần khác",
+    "explanation_vi": "Nhấn mạnh việc tác động, xử lý làm thay đổi vị trí hoặc trạng thái của sự vật xác định.",
+    "wiki_url": "https://resources.allsetlearning.com/chinese/grammar/%22Ba%22_sentence",
+    "examples": [
+      {
+        "hanzi": "请把作业放在桌子上。",
+        "pinyin": "Qǐng bǎ zuòyè fàng zài zhuōzi shàng.",
+        "vi": "Vui lòng đặt bài tập lên bàn."
+      }
+    ]
+  },
+  {
+    "id": "hsk3-bei-passive",
+    "hsk_level": 3,
+    "title": "Câu bị động với 被 (bèi)",
+    "formula": "Đối tượng bị tác động + 被 (+ Tác nhân) + Động từ + thành phần khác",
+    "explanation_vi": "Diễn tả chủ ngữ chịu tác động (thường mang sắc thái không mong muốn hoặc bất ngờ).",
+    "wiki_url": "https://resources.allsetlearning.com/chinese/grammar/Passive_sentences_with_%22bei%22",
+    "examples": [
+      {
+        "hanzi": "我的伞被朋友借走了。",
+        "pinyin": "Wǒ de sǎn bèi péngyou jièzǒu le.",
+        "vi": "Cái ô của tôi bị bạn mượn mất rồi."
+      }
+    ]
+  },
+  {
+    "id": "hsk3-yibian-yibian",
+    "hsk_level": 3,
+    "title": "Làm hai việc đồng thời với 一边……一边……",
+    "formula": "Chủ ngữ + 一边 + V1，一边 + V2",
+    "explanation_vi": "Diễn tả hai hành động diễn ra song song cùng một lúc ('vừa ... vừa ...').",
+    "wiki_url": "https://resources.allsetlearning.com/chinese/grammar/Simultaneous_tasks_with_%22yibian%22",
+    "examples": [
+      {
+        "hanzi": "她喜欢一边听音乐一边喝茶。",
+        "pinyin": "Tā xǐhuan yībiān tīng yīnyuè yībiān hē chá.",
+        "vi": "Cô ấy thích vừa nghe nhạc vừa uống trà."
+      }
+    ]
+  },
+  {
+    "id": "hsk3-yue-yue",
+    "hsk_level": 3,
+    "title": "Càng ngày càng... với 越来越 (yuèláiyuè)",
+    "formula": "Chủ ngữ + 越来越 + Tính từ / Động từ tâm lý",
+    "explanation_vi": "Chỉ mức độ tăng dần theo thời gian ('càng ngày càng...').",
+    "wiki_url": "https://resources.allsetlearning.com/chinese/grammar/Expressing_%22more_and_more%22_with_%22yuelaiyue%22",
+    "examples": [
+      {
+        "hanzi": "他的汉语越来越好了。",
+        "pinyin": "Tā de Hànyǔ yuèláiyuè hǎo le.",
+        "vi": "Tiếng Hán của anh ấy càng ngày càng tốt hơn."
+      }
+    ],
+    "reviewed": false
+  },
+  {
+    "id": "hsk3-ruguo-jiu",
+    "hsk_level": 3,
+    "title": "Câu điều kiện với 如果……就……",
+    "formula": "如果 + Điều kiện，(Chủ ngữ) + 就 + Kết quả",
+    "explanation_vi": "Đặt giả thiết ('Nếu... thì...'). Lưu ý 就 luôn đứng sau chủ ngữ vế sau.",
+    "wiki_url": "https://resources.allsetlearning.com/chinese/grammar/Expressing_%22if..._then...%22_with_%22ruguo..._jiu...%22",
+    "examples": [
+      {
+        "hanzi": "如果你有时间，我们就去爬山。",
+        "pinyin": "Rúguǒ nǐ yǒu shíjiān, wǒmen jiù qù páshān.",
+        "vi": "Nếu bạn có thời gian thì chúng ta đi leo núi nhé."
+      }
+    ]
+  },
+  {
+    "id": "hsk3-chule-yiwai",
+    "hsk_level": 3,
+    "title": "Ngoài... ra với 除了……以外",
+    "formula": "除了 + A (+ 以外)，还 / 都 + ...",
+    "explanation_vi": "Dùng với 还/也 mang nghĩa bổ sung ('ngoài A ra còn...'); dùng với 都 mang nghĩa loại trừ ('ngoài A ra tất cả đều...').",
+    "wiki_url": "https://resources.allsetlearning.com/chinese/grammar/Expressing_%22except%22_and_%22in_addition%22_with_%22chule..._yiwai%22",
+    "examples": [
+      {
+        "hanzi": "除了他，大家都来了。",
+        "pinyin": "Chúle tā, dàjiā dōu lái le.",
+        "vi": "Ngoài anh ấy ra, mọi người đều đến rồi."
+      }
+    ],
+    "reviewed": false
+  },
+  {
+    "id": "hsk3-cai-vs-jiu",
+    "hsk_level": 3,
+    "title": "Phân biệt 才 (muộn/ít) và 就 (sớm/nhanh)",
+    "formula": "Chủ ngữ + Thời gian + 才 / 就 + Động từ",
+    "explanation_vi": "就 nhấn mạnh việc xảy ra sớm, nhanh, thuận lợi; 才 nhấn mạnh việc xảy ra muộn, chậm hoặc mất nhiều công sức.",
+    "wiki_url": "https://resources.allsetlearning.com/chinese/grammar/Comparing_%22cai%22_and_%22jiu%22",
+    "examples": [
+      {
+        "hanzi": "他八点就来了，我九点才到。",
+        "pinyin": "Tā bā diǎn jiù lái le, wǒ jiǔ diǎn cái dào.",
+        "vi": "Anh ấy 8 giờ đã đến rồi, tôi 9 giờ mới tới."
+      }
+    ]
+  },
+  {
+    "id": "hsk3-gen-yiyang",
+    "hsk_level": 3,
+    "title": "So sánh ngang bằng với 跟……一样",
+    "formula": "A + 跟 + B + 一样 (+ Tính từ)",
+    "explanation_vi": "Diễn tả A giống B ở điểm nào đó (phủ định dùng 不一样).",
+    "wiki_url": "https://resources.allsetlearning.com/chinese/grammar/Expressing_%22the_same%22_with_%22gen..._yiyang%22",
+    "examples": [
+      {
+        "hanzi": "这双鞋跟那双一样舒服。",
+        "pinyin": "Zhè shuāng xié gēn nà shuāng yīyàng shūfu.",
+        "vi": "Đôi giày này thoải mái giống đôi kia."
+      }
+    ]
+  },
+  {
+    "id": "hsk3-directional-qilai",
+    "hsk_level": 3,
+    "title": "Bổ ngữ xu hướng mở rộng với 起来 (qǐlái)",
+    "formula": "Động từ / Tính từ + 起来",
+    "explanation_vi": "Chỉ hành động/trạng thái bắt đầu và tiếp diễn, hoặc nhận xét khi nhìn/nghe/nhớ lại ('trông có vẻ...', 'nghe có vẻ...').",
+    "wiki_url": "https://resources.allsetlearning.com/chinese/grammar/Starting_an_action_with_%22qilai%22",
+    "examples": [
+      {
+        "hanzi": "这个故事听起来很有意思。",
+        "pinyin": "Zhège gùshi tīng qǐlái hěn yǒu yìsi.",
+        "vi": "Câu chuyện này nghe có vẻ rất thú vị."
+      }
+    ],
+    "reviewed": false
+  }
+]
