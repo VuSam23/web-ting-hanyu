@@ -1297,7 +1297,7 @@
             <i data-lucide="wand-2" class="w-5 h-5 text-indigo-600"></i>
             Thêm Video & Tạo Bài Học Tiếng Trung (4 Bước)
           </h3>
-          <p class="text-xs text-gray-500 mt-0.5">Hoạt động 100% ổn định trên trình duyệt — không lỗi CORS.</p>
+          <p class="text-xs text-gray-500 mt-0.5">Lấy phụ đề tự động khi video có phụ đề; nếu không, dán bản chép lời hoặc tải file lên.</p>
         </div>
         <button onclick="closeImportSrtModal()" class="p-1.5 text-gray-400 hover:text-gray-700 rounded-lg"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
@@ -1348,6 +1348,7 @@
             <div>
               <label class="block text-xs font-semibold text-gray-700 mb-1">Gemini API Key (tùy chọn, lưu tạm phiên)</label>
               <input id="wiz-gemini-key" type="password" oninput="sessionGeminiApiKey = this.value.trim()" placeholder="AIza... (cho Phương án A & C)" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-xs font-mono outline-none focus:ring-2 focus:ring-indigo-500">
+              <p class="text-[11px] text-gray-500 mt-1 leading-snug">Dùng cho Phương án A và C trong trình duyệt. Nút 'Lấy phụ đề (Backend)' không dùng khóa này (dùng biến môi trường GEMINI_API_KEY trên Render).</p>
             </div>
           </div>
 
@@ -4674,6 +4675,29 @@
       safeStorageSet(STORAGE_BACKEND_URL, clean || getDefaultBackendUrl());
     }
 
+    function formatBackendCaptionErrorHtml(errObj) {
+      const reason = errObj?.reason || 'unknown';
+      const langs = Array.isArray(errObj?.available_langs) ? errObj.available_langs.filter(Boolean) : [];
+      const langsText = langs.length ? langs.join(', ') : 'không có';
+
+      let message = 'Không thể lấy phụ đề tự động từ video này. Hãy dán bản chép lời hoặc tải file lên.';
+      if (reason === 'no_chinese_captions' || reason === 'no_captions') {
+        message = `Video này không có phụ đề tiếng Trung (các ngôn ngữ hiện có: <strong>${escapeHtml(langsText)}</strong>). Hãy dán bản chép lời (Phương án D) hoặc tải file audio/video lên.`;
+      } else if (reason === 'blocked_bot' || reason === 'rate_limited') {
+        message = 'YouTube đang chặn máy chủ. Hãy dán bản chép lời hoặc tải file lên.';
+      } else if (reason === 'private') {
+        message = 'Video này ở chế độ riêng tư hoặc không khả dụng. Hãy dán bản chép lời hoặc tải file lên.';
+      }
+
+      return `
+        <div><strong>Không lấy được phụ đề tự động:</strong> ${message}</div>
+        <div class="mt-2.5 flex flex-wrap gap-2">
+          <button type="button" onclick="switchStep1Tab('B'); clearImportError();" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Chuyển sang Phương án D (Dán chép lời)</button>
+          <button type="button" onclick="switchStep1Tab('C'); clearImportError();" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">Chuyển sang Phương án B/C (Tệp cục bộ)</button>
+        </div>
+      `;
+    }
+
     async function runBackendFetchCaptions(autoCascade = false) {
       clearImportError();
       const ytUrl = document.getElementById('import-yt-url').value.trim();
@@ -4704,7 +4728,7 @@
       }
 
       try {
-        setPipelineProgress(true, 45, 'Đang đánh thức máy chủ Render (mất ~45s lần đầu)...');
+        setPipelineProgress(true, 45, 'Đang trích xuất phụ đề từ máy chủ...');
         const fetchCtrl = new AbortController();
         const fetchTid = setTimeout(() => fetchCtrl.abort(), 60000);
         const resp = await fetch(`${backendUrl}/api/fetch-captions`, {
@@ -4714,13 +4738,18 @@
           signal: fetchCtrl.signal
         });
         clearTimeout(fetchTid);
-        if (!resp.ok) {
-          const errJson = await resp.json().catch(() => ({}));
-          throw new Error(errJson.detail || `HTTP_${resp.status}`);
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok || data?.ok === false) {
+          const structuredErr = new Error('BACKEND_STRUCTURED_ERROR');
+          structuredErr.backendPayload = data;
+          throw structuredErr;
         }
-        const data = await resp.json();
         const rawCues = Array.isArray(data?.cues) ? data.cues : [];
-        if (!rawCues.length) throw new Error('Backend không trích xuất được câu phụ đề nào.');
+        if (!rawCues.length) {
+          const emptyErr = new Error('BACKEND_EMPTY');
+          emptyErr.backendPayload = { ok: false, reason: 'no_captions', available_langs: [] };
+          throw emptyErr;
+        }
 
         editableCues = rawCues
           .filter(c => c && typeof c.text === 'string' && c.text.trim())
@@ -4736,8 +4765,14 @@
             };
           });
 
-        if (!editableCues.length) throw new Error('Danh sách phụ đề rỗng.');
-        const srcLabel = data.source === 'youtube_cc' ? 'YouTube CC' : 'Faster-Whisper';
+        if (!editableCues.length) {
+          const emptyErr = new Error('BACKEND_EMPTY');
+          emptyErr.backendPayload = { ok: false, reason: 'no_captions', available_langs: [] };
+          throw emptyErr;
+        }
+        const srcLabel = data.source === 'youtube_transcript_api'
+          ? 'YouTube Transcript'
+          : (data.source === 'youtube_cc' ? 'YouTube CC' : 'Faster-Whisper');
         setPipelineProgress(true, 100, `Backend (${srcLabel}) hoàn tất: đã tạo ${editableCues.length} câu!`);
         showToast(`Lấy phụ đề thành công qua Backend (${srcLabel}, ${editableCues.length} câu)!`);
         goToWizardStep(2);
@@ -4745,7 +4780,7 @@
       } catch (err) {
         setPipelineProgress(false);
         if (!autoCascade) {
-          showImportError(`<strong>Backend xử lý thất bại:</strong> ${escapeHtml(err.message || 'Lỗi không xác định')}.<br><em>Gợi ý:</em> Thử lại hoặc dùng phương án A / B / D trên trình duyệt.`);
+          showImportError(formatBackendCaptionErrorHtml(err?.backendPayload || { reason: 'unknown', available_langs: [] }));
         }
         return false;
       }

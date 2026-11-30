@@ -16,7 +16,6 @@ except ImportError:
 router = APIRouter()
 
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
-GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip()
 genai_client = genai.Client(api_key=GEMINI_API_KEY) if (genai and GEMINI_API_KEY) else None
 
 # Bộ nhớ đệm (Cache) tránh gọi lại API cho cùng một câu hoặc từ
@@ -59,16 +58,33 @@ def _has_hanzi(text: str) -> bool:
     return bool(re.search(r"[\u4e00-\u9fff]", text))
 
 
-def _translate_via_gemini(texts: List[str]) -> Optional[List[str]]:
+def _get_gemini_model() -> str:
+    return os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip() or "gemini-2.5-flash"
+
+
+def _is_invalid_model_error(exc: Exception) -> bool:
+    msg = str(exc).lower()
+    return (
+        "404" in msg
+        or "not_found" in msg
+        or "not found" in msg
+        or "invalid model" in msg
+        or "does not exist" in msg
+        or ("model" in msg and ("invalid" in msg or "unsupported" in msg))
+    )
+
+
+def _translate_via_gemini(texts: List[str]) -> tuple[Optional[List[str]], Optional[str]]:
     if not genai_client or not texts:
-        return None
+        return None, None
     items = "\n".join(f"{i + 1}. {t}" for i, t in enumerate(texts))
     prompt = BATCH_PROMPT.format(n=len(texts), items=items)
+    model_name = _get_gemini_model()
 
     for _ in range(3):
         try:
             resp = genai_client.models.generate_content(
-                model=GEMINI_MODEL,
+                model=model_name,
                 contents=prompt,
                 config={
                     "response_mime_type": "application/json",
@@ -80,10 +96,12 @@ def _translate_via_gemini(texts: List[str]) -> Optional[List[str]]:
             if isinstance(parsed, list) and len(parsed) == len(texts):
                 cleaned = [str(x).strip() for x in parsed]
                 if all(c and not _has_hanzi(c) for c in cleaned):
-                    return cleaned
-        except Exception:
+                    return cleaned, None
+        except Exception as exc:
+            if _is_invalid_model_error(exc):
+                return None, "invalid_model"
             continue
-    return None
+    return None, None
 
 
 def _translate_via_fallback(texts: List[str]) -> Optional[List[str]]:
@@ -140,9 +158,12 @@ def api_translate(req: TranslateRequest, request: Request):
         used_gemini = False
         used_fallback = False
 
+        invalid_model_err = False
         for start in range(0, len(uncached_texts), batch_size):
             chunk = uncached_texts[start : start + batch_size]
-            gem_res = _translate_via_gemini(chunk)
+            gem_res, gem_err = _translate_via_gemini(chunk)
+            if gem_err == "invalid_model":
+                invalid_model_err = True
             if gem_res is not None:
                 translated_all.extend(gem_res)
                 used_gemini = True
@@ -173,11 +194,14 @@ def api_translate(req: TranslateRequest, request: Request):
                 "error": "Không thể dịch tự động lúc này (chưa cấu hình GEMINI_API_KEY hoặc lỗi mạng). Vui lòng tự nhập bản dịch."
             }
 
-    return {
+    resp_payload = {
         "translations": [x or "" for x in output],
         "source": source_used,
-        "draft": True
+        "draft": True,
     }
+    if uncached_texts and invalid_model_err:
+        resp_payload["error"] = "Tên model không hợp lệ"
+    return resp_payload
 
 
 @router.get("/api/lookup")
@@ -193,11 +217,12 @@ def api_lookup(word: str, request: Request, context: str = ""):
         return _LOOKUP_CACHE[cache_key]
 
     # Tầng 1: Gemini tra từ theo đúng ngữ cảnh câu
+    model_error = None
     if genai_client:
         try:
             prompt = LOOKUP_PROMPT.format(word=w, context=ctx or w)
             resp = genai_client.models.generate_content(
-                model=GEMINI_MODEL,
+                model=_get_gemini_model(),
                 contents=prompt,
                 config={
                     "response_mime_type": "application/json",
@@ -216,8 +241,9 @@ def api_lookup(word: str, request: Request, context: str = ""):
                 }
                 _LOOKUP_CACHE[cache_key] = result
                 return result
-        except Exception:
-            pass
+        except Exception as exc:
+            if _is_invalid_model_error(exc):
+                model_error = "Tên model không hợp lệ"
 
     # Tầng 2: Fallback sang deep-translator
     try:
@@ -230,10 +256,12 @@ def api_lookup(word: str, request: Request, context: str = ""):
             "source": "deep_translator",
             "draft": True,
         }
+        if model_error:
+            result["error"] = model_error
         _LOOKUP_CACHE[cache_key] = result
         return result
     except Exception:
-        return {
+        payload = {
             "word": w,
             "meaning": "",
             "pos": "",
@@ -241,3 +269,6 @@ def api_lookup(word: str, request: Request, context: str = ""):
             "source": "failed",
             "draft": True,
         }
+        if model_error:
+            payload["error"] = model_error
+        return payload
