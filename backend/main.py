@@ -18,7 +18,7 @@ app.add_middleware(
 )
 
 # Tải sẵn mô hình Whisper nhỏ gọn (tự động dùng CPU int8 hoặc GPU nếu có)
-whisper_model = WhisperModel("small", device="cpu", compute_type="int8")
+whisper_model = WhisperModel("tiny", device="cpu", compute_type="int8")
 
 
 class FetchRequest(BaseModel):
