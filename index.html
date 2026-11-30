@@ -18,6 +18,7 @@
     .word-token:hover { background-color: #E0E7FF; color: #4338CA; }
     .word-token.active-word { background-color: #6366F1; color: white; }
     .tab-btn.active { border-bottom: 2px solid #4F46E5; color: #4F46E5; font-weight: 600; }
+    #yt-player-container, #yt-player-container iframe { width: 100% !important; height: 100% !important; display: block; border: 0; background: #000; }
     .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
     .custom-scrollbar::-webkit-scrollbar-track { background: #F1F5F9; border-radius: 999px; }
     .custom-scrollbar::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 999px; }
@@ -636,6 +637,9 @@
               <div class="flex items-center gap-2 min-w-0">
                 <span id="studio-lang-badge" class="px-2.5 py-0.5 rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/30 text-xs font-bold shrink-0">🇨🇳 HSK 1</span>
                 <h3 id="studio-lesson-title" class="font-bold text-sm sm:text-base truncate text-white">Đang tải bài học...</h3>
+                <button onclick="renameCurrentLesson()" title="Đổi tên bài học" class="p-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white shrink-0">
+                  <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                </button>
               </div>
               <span id="studio-cue-counter" class="text-xs text-slate-400 font-medium shrink-0">Câu 1 / 5</span>
             </div>
@@ -728,6 +732,12 @@
             </div>
 
             <div class="flex flex-wrap items-center gap-1.5">
+              <div class="inline-flex items-center gap-1 bg-slate-800 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-slate-300">
+                <span>Đồng bộ Sub:</span>
+                <button onclick="shiftLessonSubOffset(-0.5)" class="px-1.5 py-0.5 rounded bg-slate-700 hover:bg-slate-600 font-mono text-white">-0.5s</button>
+                <button onclick="resetLessonSubOffset()" id="sub-offset-display" class="px-1.5 py-0.5 rounded bg-indigo-600/40 text-indigo-200 font-mono font-bold">0.0s</button>
+                <button onclick="shiftLessonSubOffset(0.5)" class="px-1.5 py-0.5 rounded bg-slate-700 hover:bg-slate-600 font-mono text-white">+0.5s</button>
+              </div>
               <button onclick="toggleLoopCue()" id="btn-loop-cue" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs font-medium flex items-center gap-1 transition-colors">
                 <i data-lucide="repeat-1" class="w-3.5 h-3.5"></i> Lặp câu
               </button>
@@ -782,6 +792,10 @@
                 <button onclick="toggleSubtitleLayer('phonetic')" id="toggle-layer-phonetic" class="px-2 py-1 rounded-md text-[11px] font-semibold bg-indigo-600 text-white transition-colors">Pinyin</button>
                 <button onclick="toggleSubtitleLayer('trans')" id="toggle-layer-trans" class="px-2 py-1 rounded-md text-[11px] font-semibold bg-indigo-600 text-white transition-colors">Dịch</button>
               </div>
+            </div>
+            <div id="studio-cue-legend" class="flex items-center gap-3 text-[11px] text-gray-500 px-4 py-1.5 border-b border-gray-100 bg-white shrink-0">
+              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500 inline-block"></span> Đang phát (theo video)</span>
+              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-indigo-500 inline-block"></span> Đang chọn (bấm chọn)</span>
             </div>
             <div id="studio-subtitles-list" class="flex-1 overflow-y-auto p-4 space-y-2.5 custom-scrollbar"></div>
           </div>
@@ -1295,15 +1309,15 @@
         <div>
           <h3 class="font-bold text-lg text-gray-900 flex items-center gap-2">
             <i data-lucide="wand-2" class="w-5 h-5 text-indigo-600"></i>
-            Thêm Video & Tạo Bài Học Tiếng Trung (4 Bước)
+            Phòng Thí Nghiệm Nhập Bài Tiếng Trung (3 Bước)
           </h3>
           <p class="text-xs text-gray-500 mt-0.5">Lấy phụ đề tự động khi video có phụ đề; nếu không, dán bản chép lời hoặc tải file lên.</p>
         </div>
         <button onclick="closeImportSrtModal()" class="p-1.5 text-gray-400 hover:text-gray-700 rounded-lg"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
 
-      <!-- 4-Step Progress Indicator -->
-      <div class="grid grid-cols-4 gap-2 py-3 border-b border-gray-100 shrink-0 text-xs">
+      <!-- 3-Step Progress Indicator -->
+      <div class="grid grid-cols-3 gap-2 py-3 border-b border-gray-100 shrink-0 text-xs">
         <button onclick="goToWizardStep(1)" id="wiz-ind-1" class="p-2 rounded-xl bg-indigo-600 text-white font-bold text-left transition-all">
           <div class="text-[10px] opacity-80">Bước 1</div>
           <div class="truncate">Nguồn & Phụ đề</div>
@@ -1314,11 +1328,7 @@
         </button>
         <button onclick="goToWizardStep(3)" id="wiz-ind-3" class="p-2 rounded-xl bg-gray-100 text-gray-600 font-semibold text-left transition-all">
           <div class="text-[10px] opacity-80">Bước 3</div>
-          <div class="truncate">Pinyin & Dịch Việt</div>
-        </button>
-        <button onclick="goToWizardStep(4)" id="wiz-ind-4" class="p-2 rounded-xl bg-gray-100 text-gray-600 font-semibold text-left transition-all">
-          <div class="text-[10px] opacity-80">Bước 4</div>
-          <div class="truncate">Xem trước & Lưu</div>
+          <div class="truncate">Dịch, duyệt & lưu</div>
         </button>
       </div>
 
@@ -1336,7 +1346,7 @@
             </div>
             <div>
               <label class="block text-xs font-semibold text-gray-700 mb-1">Trình độ HSK</label>
-              <select id="import-hsk-level" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
+              <select id="import-hsk-level" onchange="suggestStageFromHsk()" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
                 <option value="HSK 1">HSK 1</option>
                 <option value="HSK 2">HSK 2</option>
                 <option value="HSK 3" selected>HSK 3</option>
@@ -1350,6 +1360,31 @@
               <input id="wiz-gemini-key" type="password" oninput="sessionGeminiApiKey = this.value.trim()" placeholder="AIza... (cho Phương án A & C)" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-xs font-mono outline-none focus:ring-2 focus:ring-indigo-500">
               <p class="text-[11px] text-gray-500 mt-1 leading-snug">Dùng cho Phương án A và C trong trình duyệt. Nút 'Lấy phụ đề (Backend)' không dùng khóa này (dùng biến môi trường GEMINI_API_KEY trên Render).</p>
             </div>
+          </div>
+
+          <div class="grid sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-gray-700 mb-1">Giai đoạn luyện nghe (1–4)</label>
+              <select id="import-tingflow-stage" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
+                <option value="1">Stage 1 (Cơ bản • HSK 1–2)</option>
+                <option value="2" selected>Stage 2 (Sơ trung • HSK 3)</option>
+                <option value="3">Stage 3 (Trung cấp • HSK 4)</option>
+                <option value="4">Stage 4 (Nâng cao • HSK 5–6)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-gray-700 mb-1">Tốc độ đề xuất (recommended_speed)</label>
+              <select id="import-recommended-speed" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
+                <option value="0.85">0.85x (Chậm rõ)</option>
+                <option value="1.0" selected>1.0x (Chuẩn)</option>
+                <option value="1.1">1.1x (Hơi nhanh)</option>
+                <option value="1.25">1.25x (Nhanh)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs">
+            <strong>Lưu ý phụ đề cháy sẵn:</strong> Video này có thể hiện sẵn chữ trong hình, chế độ nghe mù ở ứng dụng học sẽ không che được.
           </div>
 
           <!-- Pipeline Status Banner -->
@@ -1508,7 +1543,7 @@
           <div id="s2-cues-list" class="space-y-2 max-h-[340px] overflow-y-auto pr-1 custom-scrollbar"></div>
         </div>
 
-        <!-- ==================== BƯỚC 3: PINYIN, MÀU THANH ĐIỆU & HSK ==================== -->
+        <!-- ==================== BƯỚC 3 (GỘP): DỊCH, DUYỆT & LƯU ==================== -->
         <div id="wiz-step-3" class="hidden space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2 bg-emerald-50 p-3 rounded-xl border border-emerald-200">
             <div class="flex flex-wrap items-center gap-2">
@@ -1518,44 +1553,21 @@
                 <option value="3.0">Chuẩn HSK 3.0 (9 cấp)</option>
               </select>
             </div>
-            <button onclick="batchGeneratePinyinAndVi()" id="btn-ai-batch" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1.5 shrink-0">
-              <i data-lucide="wand-2" class="w-3.5 h-3.5"></i> AI Tự động tạo Pinyin & Dịch Tiếng Việt
-            </button>
+            <div class="flex flex-wrap items-center gap-2">
+              <button onclick="batchGeneratePinyinAndVi()" id="btn-ai-batch" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1.5 shrink-0">
+                <i data-lucide="wand-2" class="w-3.5 h-3.5"></i> AI Tự động tạo Pinyin & Dịch Tiếng Việt
+              </button>
+              <button onclick="exportWizardCuesJson()" id="btn-wiz-export-json" class="px-3 py-2 rounded-xl bg-white border border-indigo-300 hover:bg-indigo-50 text-indigo-700 text-xs font-semibold inline-flex items-center gap-1 shrink-0">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i> Tải về .JSON (Tingflow)
+              </button>
+            </div>
           </div>
-          <!-- HSK Distribution Stats Bar -->
+          <!-- HSK Distribution Stats Bar & Translation Guide -->
           <div id="wiz-hsk-stats" class="p-3 rounded-xl bg-gray-50 border border-gray-200 space-y-1.5 text-xs"></div>
-          <div id="s3-cues-list" class="space-y-2.5 max-h-[290px] overflow-y-auto pr-1 custom-scrollbar"></div>
-        </div>
-
-        <!-- ==================== BƯỚC 4: TINH CHỈNH TIMESTAMP, DUYỆT & LƯU ==================== -->
-        <div id="wiz-step-4" class="hidden space-y-3">
-          <div class="grid sm:grid-cols-12 gap-3 bg-indigo-50/70 p-3.5 rounded-2xl border border-indigo-200 items-center">
-            <div class="sm:col-span-5">
-              <div class="aspect-video rounded-xl overflow-hidden bg-slate-900 border border-slate-700 relative flex items-center justify-center">
-                <video id="s4-preview-local" class="hidden w-full h-full object-contain" controls></video>
-                <iframe id="s4-preview-iframe" class="hidden w-full h-full border-0" allowfullscreen></iframe>
-                <div id="s4-preview-timer-box" class="text-white text-center p-2">
-                  <div class="text-[10px] text-indigo-300 uppercase font-bold">Đồng hồ xem trước</div>
-                  <div id="s4-preview-clock" class="text-2xl font-mono font-extrabold">00:00.0</div>
-                  <button onclick="toggleS4PreviewTimer()" id="s4-timer-btn" class="mt-1 px-3 py-1 rounded-lg bg-indigo-600 text-[11px] font-semibold">Chạy thử mốc giờ</button>
-                </div>
-              </div>
-            </div>
-            <div class="sm:col-span-7 space-y-1.5 text-xs">
-              <div class="flex items-center gap-2">
-                <span id="s4-badge-level" class="px-2.5 py-0.5 rounded-full bg-indigo-600 text-white font-bold">HSK 3</span>
-                <span id="s4-badge-source" class="px-2.5 py-0.5 rounded-full bg-white border border-gray-200 text-gray-700 font-semibold">YouTube</span>
-              </div>
-              <h4 id="s4-preview-title" class="text-base font-extrabold text-gray-900"></h4>
-              <p class="text-gray-600">Tổng số câu: <strong id="s4-preview-count">0</strong> • Thời lượng: <strong id="s4-preview-duration">00:00</strong></p>
-              <div class="pt-1 flex flex-wrap gap-2">
-                <button onclick="exportWizardCuesJson()" class="px-3 py-1.5 rounded-lg bg-white border border-indigo-300 hover:bg-indigo-50 text-indigo-700 font-semibold inline-flex items-center gap-1">
-                  <i data-lucide="download" class="w-3.5 h-3.5"></i> Tải về tệp .JSON
-                </button>
-              </div>
-            </div>
+          <div id="s3-translation-guide" class="hidden p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-900 text-xs">
+            <strong>Hướng dẫn:</strong> Bấm <strong>"AI Tự động tạo Pinyin &amp; Dịch Tiếng Việt"</strong> ở trên để dịch tự động (gắn nhãn <em>AI nháp</em>), hoặc sửa trực tiếp từng câu, chỉnh mốc giờ và bấm <strong>Đã duyệt</strong> trước khi lưu/xuất JSON.
           </div>
-          <div id="s4-preview-list" class="space-y-2 max-h-[240px] overflow-y-auto pr-1 custom-scrollbar"></div>
+          <div id="s3-cues-list" class="space-y-2.5 max-h-[340px] overflow-y-auto pr-1 custom-scrollbar"></div>
         </div>
       </div>
 
@@ -2961,6 +2973,20 @@
       if (!text) return '';
       try {
         if (window.pinyinPro && typeof window.pinyinPro.pinyin === 'function') {
+          // Xuất thanh điệu GỐC (không áp biến điệu 一/不 lên chữ Pinyin hiển thị)
+          const chars = Array.from(text);
+          const syllables = window.pinyinPro.pinyin(text, { toneType: 'symbol', type: 'array' });
+          if (Array.isArray(syllables) && syllables.length === chars.length) {
+            return syllables
+              .map((syl, idx) => {
+                if (chars[idx] === '不' && syl === 'bú') return 'bù';
+                if (chars[idx] === '一' && (syl === 'yí' || syl === 'yì')) return 'yī';
+                return syl;
+              })
+              .join(' ')
+              .replace(/\s+/g, ' ')
+              .trim();
+          }
           return window.pinyinPro.pinyin(text, { toneType: 'symbol', type: 'string' });
         }
       } catch (e) {}
@@ -3358,6 +3384,10 @@
       pausePlayback();
       currentLesson = found;
       currentCueIdx = 0;
+      playingCueIdx = 0;
+      selectedCueIdx = 0;
+      subtitleOffset = getLessonSubOffset(found.id);
+      updateSubOffsetUI();
       simCurrentTime = 0;
       lastSpokenFallbackCueIdx = -1;
 
@@ -3458,27 +3488,116 @@
       }
     }
 
+    const STORAGE_SUB_OFFSETS = 'hanflow_sub_offsets_v1';
+    let subtitleOffset = 0;
+    let playingCueIdx = 0;
+    let selectedCueIdx = 0;
+
+    function getLessonSubOffset(lessonId) {
+      const map = safeStorageGet(STORAGE_SUB_OFFSETS, {});
+      const val = Number(map[lessonId]);
+      return Number.isFinite(val) ? val : 0;
+    }
+
+    function updateSubOffsetUI() {
+      const el = document.getElementById('sub-offset-display');
+      if (!el) return;
+      const sign = subtitleOffset > 0 ? '+' : '';
+      el.textContent = `${sign}${subtitleOffset.toFixed(1)}s`;
+    }
+
+    function shiftLessonSubOffset(delta) {
+      if (!currentLesson) return;
+      subtitleOffset = Math.round((subtitleOffset + delta) * 10) / 10;
+      const map = safeStorageGet(STORAGE_SUB_OFFSETS, {});
+      map[currentLesson.id] = subtitleOffset;
+      safeStorageSet(STORAGE_SUB_OFFSETS, map);
+      updateSubOffsetUI();
+      showToast(`Đồng bộ Sub: ${subtitleOffset > 0 ? '+' : ''}${subtitleOffset.toFixed(1)}s`);
+    }
+
+    function resetLessonSubOffset() {
+      if (!currentLesson) return;
+      subtitleOffset = 0;
+      const map = safeStorageGet(STORAGE_SUB_OFFSETS, {});
+      map[currentLesson.id] = 0;
+      safeStorageSet(STORAGE_SUB_OFFSETS, map);
+      updateSubOffsetUI();
+      showToast('Đã đặt lại Đồng bộ Sub về 0.0s');
+    }
+
+    function renameCurrentLesson() {
+      if (!currentLesson) return;
+      const next = prompt('Nhập tên mới cho bài học:', currentLesson.title || '');
+      if (!next || !next.trim()) return;
+      currentLesson.title = next.trim();
+      document.getElementById('studio-lesson-title').textContent = currentLesson.title;
+      if (currentLesson.isCustom) {
+        const custom = safeStorageGet(STORAGE_CUSTOM_LESSONS, []);
+        const idx = custom.findIndex(l => l.id === currentLesson.id);
+        if (idx !== -1) {
+          custom[idx].title = currentLesson.title;
+          safeStorageSet(STORAGE_CUSTOM_LESSONS, custom);
+        }
+      }
+      renderLessonPills();
+      showToast('Đã đổi tên bài học!');
+    }
+
+    function syncDurationFromYouTubePlayer() {
+      if (!ytPlayer || typeof ytPlayer.getDuration !== 'function' || !currentLesson) return;
+      const realDur = Number(ytPlayer.getDuration());
+      if (Number.isFinite(realDur) && realDur > 0) {
+        const rounded = Math.round(realDur * 10) / 10;
+        if (currentLesson.duration !== rounded) {
+          currentLesson.duration = rounded;
+          document.getElementById('studio-timeline').max = rounded;
+          document.getElementById('studio-time-total').textContent = formatTime(rounded);
+          if (currentLesson.isCustom) {
+            const custom = safeStorageGet(STORAGE_CUSTOM_LESSONS, []);
+            const idx = custom.findIndex(l => l.id === currentLesson.id);
+            if (idx !== -1) {
+              custom[idx].duration = rounded;
+              safeStorageSet(STORAGE_CUSTOM_LESSONS, custom);
+            }
+          }
+        }
+      }
+      if (typeof ytPlayer.getVideoData === 'function') {
+        const ytTitle = (ytPlayer.getVideoData()?.title || '').trim();
+        if (ytTitle && (!currentLesson.title || currentLesson.title === 'Bài học Tiếng Trung mới')) {
+          currentLesson.title = ytTitle;
+          document.getElementById('studio-lesson-title').textContent = ytTitle;
+        }
+      }
+    }
+
     function createOrLoadYTPlayer(videoId) {
       try {
         if (ytPlayer && typeof ytPlayer.loadVideoById === 'function') {
           ytReady = true;
           clearTimeout(ytLoadTimeout);
           ytPlayer.cueVideoById(videoId);
+          setTimeout(syncDurationFromYouTubePlayer, 500);
           return;
         }
         ytPlayer = new YT.Player('yt-player-container', {
+          width: '100%',
+          height: '100%',
           videoId: videoId,
-          playerVars: { playsinline: 1, rel: 0, modestbranding: 1, controls: 1 },
+          playerVars: { playsinline: 1, rel: 0, cc_load_policy: 0, controls: 0, modestbranding: 1, iv_load_policy: 3 },
           events: {
             onReady: () => {
               ytReady = true;
               clearTimeout(ytLoadTimeout);
               if (ytPlayer.setPlaybackRate) ytPlayer.setPlaybackRate(playbackRate);
+              syncDurationFromYouTubePlayer();
               updatePlayerModeUI();
             },
             onStateChange: (e) => {
               if (e.data === YT.PlayerState.PLAYING) {
                 isPlaying = true;
+                syncDurationFromYouTubePlayer();
                 updatePlayButtonUI();
               } else if (e.data === YT.PlayerState.PAUSED || e.data === YT.PlayerState.ENDED) {
                 isPlaying = false;
@@ -3565,8 +3684,19 @@
           simCurrentTime = vid.currentTime;
         }
       } else if (playerMode === 'youtube' && ytPlayer && ytReady && typeof ytPlayer.getCurrentTime === 'function') {
-        if (isPlaying) {
-          simCurrentTime = ytPlayer.getCurrentTime();
+        if (typeof ytPlayer.getPlayerState === 'function') {
+          const st = ytPlayer.getPlayerState();
+          if (st === 1 && !isPlaying) {
+            isPlaying = true;
+            updatePlayButtonUI();
+          } else if ((st === 2 || st === 0) && isPlaying) {
+            isPlaying = false;
+            updatePlayButtonUI();
+          }
+        }
+        const ytTime = Number(ytPlayer.getCurrentTime());
+        if (Number.isFinite(ytTime)) {
+          simCurrentTime = ytTime;
         }
       } else if ((playerMode === 'fallback' || playerMode === 'bilibili') && isPlaying) {
         simCurrentTime += 0.05 * playbackRate;
@@ -3580,34 +3710,34 @@
       document.getElementById('studio-timeline').value = simCurrentTime;
       document.getElementById('studio-time-current').textContent = formatTime(simCurrentTime);
 
-      if (!isPlaying) return;
-
+      const effectiveTime = Math.max(0, simCurrentTime + subtitleOffset);
       const cues = currentLesson.cues;
-      const curCue = cues[currentCueIdx];
+      const curCue = cues[playingCueIdx];
 
-      if (curCue && simCurrentTime >= curCue.end - 0.06) {
+      if (isPlaying && curCue && effectiveTime >= curCue.end - 0.06) {
         if (loopCue) {
-          seekToTime(curCue.start, true);
+          seekToTime(Math.max(0, curCue.start - subtitleOffset), true);
           return;
         }
         if (autoPause) {
           pausePlayback();
-          simCurrentTime = curCue.end;
+          simCurrentTime = Math.max(0, curCue.end - subtitleOffset);
           document.getElementById('studio-timeline').value = simCurrentTime;
           document.getElementById('studio-time-current').textContent = formatTime(simCurrentTime);
           return;
         }
       }
 
-      const foundIdx = cues.findIndex(c => simCurrentTime >= c.start && simCurrentTime < c.end);
-      if (foundIdx !== -1 && foundIdx !== currentCueIdx) {
+      const foundIdx = cues.findIndex(c => effectiveTime >= c.start && effectiveTime < c.end);
+      if (foundIdx !== -1 && foundIdx !== playingCueIdx) {
+        playingCueIdx = foundIdx;
         currentCueIdx = foundIdx;
         highlightAndScrollCue(foundIdx);
         updateCueDependentPanels();
-        if (playerMode === 'fallback') {
+        if (isPlaying && playerMode === 'fallback') {
           speakFallbackCue(foundIdx);
         }
-      } else if (playerMode === 'fallback' && foundIdx !== -1 && lastSpokenFallbackCueIdx !== foundIdx) {
+      } else if (isPlaying && playerMode === 'fallback' && foundIdx !== -1 && lastSpokenFallbackCueIdx !== foundIdx) {
         speakFallbackCue(foundIdx);
       }
     }
@@ -3706,10 +3836,12 @@
 
     function jumpToCue(idx, autoPlay = true) {
       if (!currentLesson.cues[idx]) return;
+      selectedCueIdx = idx;
       currentCueIdx = idx;
-      highlightAndScrollCue(idx);
+      if (autoPlay) playingCueIdx = idx;
+      highlightAndScrollCue(playingCueIdx);
       updateCueDependentPanels();
-      seekToTime(currentLesson.cues[idx].start, autoPlay);
+      seekToTime(Math.max(0, currentLesson.cues[idx].start - subtitleOffset), autoPlay);
     }
 
     const STORAGE_LESSON_PROGRESS = 'hanflow_lesson_progress_v1';
@@ -3734,10 +3866,11 @@
     function updateLessonProgressUI() {
       if (!currentLesson) return;
       const pct = getLessonCompletionPct(currentLesson.id, currentLesson.cues.length);
+      const safePct = Number.isFinite(pct) ? Math.max(0, Math.min(100, Math.round(pct))) : 0;
       const bar = document.getElementById('studio-lesson-progress-bar');
       const txt = document.getElementById('studio-lesson-progress-text');
-      if (bar) bar.style.width = pct + '%';
-      if (txt) txt.textContent = pct + '%';
+      if (bar) bar.style.width = safePct + '%';
+      if (txt) txt.textContent = safePct + '%';
     }
 
     function playSlowCurrentCue() {
@@ -3834,14 +3967,25 @@
       updateFallbackStageText();
     }
 
+    function _getCueCardClasses(isPlayingCue, isSelectedCue) {
+      if (isPlayingCue) {
+        return 'p-3.5 rounded-xl border transition-all cursor-pointer bg-emerald-50/90 border-emerald-500 ring-2 ring-emerald-300';
+      }
+      if (isSelectedCue) {
+        return 'p-3.5 rounded-xl border transition-all cursor-pointer bg-indigo-50/80 border-indigo-500 ring-1 ring-indigo-300';
+      }
+      return 'p-3.5 rounded-xl border transition-all cursor-pointer bg-white border-gray-200 hover:border-gray-300';
+    }
+
     function renderStudioSubtitles() {
       const list = document.getElementById('studio-subtitles-list');
       list.innerHTML = '';
       currentLesson.cues.forEach((cue, idx) => {
-        const isActive = idx === currentCueIdx;
+        const isPlayingCue = idx === playingCueIdx;
+        const isSelectedCue = idx === selectedCueIdx;
         const card = document.createElement('div');
         card.id = `studio-cue-${idx}`;
-        card.className = `p-3.5 rounded-xl border transition-all cursor-pointer ${isActive ? 'bg-indigo-50/80 border-indigo-500 ring-1 ring-indigo-300' : 'bg-white border-gray-200 hover:border-gray-300'}`;
+        card.className = _getCueCardClasses(isPlayingCue, isSelectedCue);
         card.onclick = () => jumpToCue(idx, true);
 
         const words = segmentChineseWords(cue.text);
@@ -3854,10 +3998,15 @@
         }).join('');
 
         const pinyinLine = cue.phonetic || getChinesePinyin(cue.text);
+        const playBadge = isPlayingCue ? '<span data-cue-role="playing" class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-600 text-white">Đang phát</span>' : '';
+        const selBadge = (!isPlayingCue && isSelectedCue) ? '<span data-cue-role="selected" class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-600 text-white">Đang chọn</span>' : '';
 
         card.innerHTML = `
           <div class="flex items-start justify-between gap-2">
-            <span class="text-[11px] font-mono font-semibold px-1.5 py-0.5 rounded ${isActive ? 'bg-indigo-600 text-white' : 'bg-gray-100 text-gray-500'}">${formatTime(cue.start)}</span>
+            <div class="flex items-center gap-1.5">
+              <span class="text-[11px] font-mono font-semibold px-1.5 py-0.5 rounded ${isPlayingCue ? 'bg-emerald-600 text-white' : isSelectedCue ? 'bg-indigo-600 text-white' : 'bg-gray-100 text-gray-500'}">${formatTime(cue.start)}</span>
+              <span data-cue-role-slot>${playBadge}${selBadge}</span>
+            </div>
           </div>
           ${studioLayers.orig ? `<div class="mt-1.5 leading-relaxed flex flex-wrap gap-0.5">${tokensHtml}</div>` : ''}
           ${studioLayers.phonetic && pinyinLine ? `<div class="text-xs mt-1 font-medium">${renderColoredPinyin(pinyinLine)}</div>` : ''}
@@ -3868,14 +4017,26 @@
     }
 
     function highlightAndScrollCue(idx) {
-      document.querySelectorAll('[id^="studio-cue-"]').forEach((el, i) => {
-        if (i === idx) {
-          el.className = 'p-3.5 rounded-xl border transition-all cursor-pointer bg-indigo-50/80 border-indigo-500 ring-1 ring-indigo-300';
+      playingCueIdx = idx;
+      const cards = document.querySelectorAll('#studio-subtitles-list > [id^="studio-cue-"]');
+      cards.forEach((el, i) => {
+        const isPlayingCue = i === playingCueIdx;
+        const isSelectedCue = i === selectedCueIdx;
+        el.className = _getCueCardClasses(isPlayingCue, isSelectedCue);
+        const roleSlot = el.querySelector('[data-cue-role-slot]');
+        if (roleSlot) {
+          if (isPlayingCue) {
+            roleSlot.innerHTML = '<span data-cue-role="playing" class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-600 text-white">Đang phát</span>';
+          } else if (isSelectedCue) {
+            roleSlot.innerHTML = '<span data-cue-role="selected" class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-600 text-white">Đang chọn</span>';
+          } else {
+            roleSlot.innerHTML = '';
+          }
+        }
+        if (isPlayingCue) {
           const container = document.getElementById('studio-subtitles-list');
           const topPos = el.offsetTop - container.offsetTop - 40;
           container.scrollTo({ top: Math.max(0, topPos), behavior: 'smooth' });
-        } else {
-          el.className = 'p-3.5 rounded-xl border transition-all cursor-pointer bg-white border-gray-200 hover:border-gray-300';
         }
       });
       updateFallbackStageText();
@@ -4931,7 +5092,13 @@
       } catch (_) {
         setPipelineProgress(false);
         if (!autoCascade) {
-          showImportError(`<strong>Không kết nối được Backend tại <code>${escapeHtml(backendUrl)}</code>:</strong> Có thể máy chủ FastAPI chưa chạy hoặc quá thời gian chờ 60s.<br><em>Cách khắc phục:</em> 1) Thử lại sau vài giây; 2) Hoặc bấm <strong>"Chạy tự động A → B → C → D"</strong> để dùng các phương án trên trình duyệt.`);
+          showImportError(`
+            <div><strong>Máy chủ AI đang thức dậy, chờ khoảng 30–60 giây rồi thử lại.</strong> (Địa chỉ: <code>${escapeHtml(backendUrl)}</code>)</div>
+            <div class="mt-2.5 flex flex-wrap gap-2">
+              <button type="button" onclick="runBackendFetchCaptions(false)" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Thử lại</button>
+              <button type="button" onclick="switchStep1Tab('B'); clearImportError();" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">Chuyển sang Phương án D (Dán chép lời)</button>
+            </div>
+          `);
         }
         return false;
       }
@@ -5139,6 +5306,16 @@
       });
     }
 
+    function suggestStageFromHsk() {
+      const lvl = document.getElementById('import-hsk-level')?.value || 'HSK 3';
+      const stageEl = document.getElementById('import-tingflow-stage');
+      if (!stageEl) return;
+      if (lvl === 'HSK 1' || lvl === 'HSK 2') stageEl.value = '1';
+      else if (lvl === 'HSK 3') stageEl.value = '2';
+      else if (lvl === 'HSK 4') stageEl.value = '3';
+      else stageEl.value = '4';
+    }
+
     function goToWizardStep(step) {
       clearImportError();
       if (step > 1 && wizardStep === 1) {
@@ -5153,25 +5330,26 @@
       }
 
       wizardStep = step;
-      [1, 2, 3, 4].forEach(s => {
-        document.getElementById('wiz-step-' + s).classList.toggle('hidden', s !== step);
+      [1, 2, 3].forEach(s => {
+        const stepEl = document.getElementById('wiz-step-' + s);
+        if (stepEl) stepEl.classList.toggle('hidden', s !== step);
         const ind = document.getElementById('wiz-ind-' + s);
+        if (!ind) return;
         if (s === step) ind.className = 'p-2 rounded-xl bg-indigo-600 text-white font-bold text-left transition-all';
         else if (s < step) ind.className = 'p-2 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold text-left transition-all';
         else ind.className = 'p-2 rounded-xl bg-gray-100 text-gray-600 font-semibold text-left transition-all';
       });
 
       document.getElementById('btn-wiz-prev').classList.toggle('hidden', step === 1);
-      document.getElementById('btn-wiz-next').classList.toggle('hidden', step === 4);
-      document.getElementById('btn-wiz-save').classList.toggle('hidden', step !== 4);
+      document.getElementById('btn-wiz-next').classList.toggle('hidden', step === 3);
+      document.getElementById('btn-wiz-save').classList.toggle('hidden', step !== 3);
 
       if (step === 2) renderStep2Cues();
       if (step === 3) renderStep3Cues();
-      if (step === 4) renderStep4Preview();
       lucide.createIcons();
     }
 
-    function nextWizardStep() { if (wizardStep < 4) goToWizardStep(wizardStep + 1); }
+    function nextWizardStep() { if (wizardStep < 3) goToWizardStep(wizardStep + 1); }
     function prevWizardStep() { if (wizardStep > 1) goToWizardStep(wizardStep - 1); }
 
     function renderStep2Cues() {
@@ -5242,6 +5420,11 @@
       if (!editableCues[idx]) return;
       editableCues[idx][field] = val;
       if (field === 'text') editableCues[idx].phonetic = getChinesePinyin(val);
+      // Sửa nội dung câu/pinyin/dịch tự động gỡ trạng thái 'Nghi sai'
+      if (editableCues[idx].status === 'suspect') {
+        editableCues[idx].status = 'draft';
+        renderStep3Cues();
+      }
     }
 
     function renderStep3Cues() {
@@ -5257,19 +5440,41 @@
         statsEl.innerHTML = `<div class="font-bold text-gray-700 mb-1">Phân bố cấp độ từ vựng (${hskStandard === '3.0' ? 'HSK 3.0' : 'HSK 2.0'}):</div><div class="flex flex-wrap gap-1.5">${chips}</div>`;
       }
 
+      const guideEl = document.getElementById('s3-translation-guide');
+      if (guideEl) {
+        const hasAnyTrans = editableCues.some(c => (c.translation || '').trim().length > 0);
+        guideEl.classList.toggle('hidden', hasAnyTrans);
+      }
+
       const list = document.getElementById('s3-cues-list');
       list.innerHTML = editableCues.map((c, idx) => {
+        const st = c.status || 'draft';
+        const cardBorder = st === 'approved' ? 'border-emerald-400 bg-emerald-50/50' : st === 'suspect' ? 'border-orange-400 bg-orange-50/70' : 'border-gray-200 bg-gray-50';
+        const statusBadge = st === 'approved'
+          ? '<span class="font-sans px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-bold text-[10px]">Đã duyệt</span>'
+          : st === 'suspect'
+          ? '<span class="font-sans px-2 py-0.5 rounded-full bg-orange-100 text-orange-800 font-bold text-[10px]">Nghi sai</span>'
+          : '<span class="font-sans px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold text-[10px]">AI nháp</span>';
         const wordTags = segmentChineseWords(c.text)
           .filter(w => /[\u4e00-\u9fff]/.test(w))
           .map(w => `<span class="inline-block px-1.5 py-0.5 rounded bg-white border border-gray-200 text-[10px] mr-1">${w} <span class="text-indigo-600 font-bold">${getWordHskLabel(w)}</span></span>`)
           .join('');
         return `
-        <div class="p-3 rounded-xl bg-gray-50 border border-gray-200 space-y-2">
-          <div class="flex items-center justify-between text-[11px] font-mono text-indigo-600 font-bold">
-            <span>Câu #${idx + 1} (${formatTime(c.start)} → ${formatTime(c.end)})</span>
-            ${c.aiDraft ? '<span class="font-sans px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">AI nháp</span>' : ''}
+        <div class="p-3 rounded-xl border ${cardBorder} space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-indigo-600 font-bold">
+            <div class="flex items-center gap-1.5">
+              <span>Câu #${idx + 1} (${formatTime(c.start)} → ${formatTime(c.end)})</span>
+              ${statusBadge}
+              <button type="button" onclick="previewCueAudio(${idx})" class="font-sans px-2 py-0.5 rounded bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold text-[10px]">🔊 Nghe</button>
+            </div>
+            <div class="font-sans flex items-center gap-1">
+              <button type="button" onclick="shiftCueTime(${idx}, 'both', -0.5)" class="px-1.5 py-0.5 rounded bg-white border border-gray-200 font-mono text-[10px] text-gray-700">-0.5s</button>
+              <button type="button" onclick="shiftCueTime(${idx}, 'both', 0.5)" class="px-1.5 py-0.5 rounded bg-white border border-gray-200 font-mono text-[10px] text-gray-700">+0.5s</button>
+              <button type="button" onclick="setCueReviewStatus(${idx}, 'suspect')" class="px-2 py-0.5 rounded bg-orange-100 hover:bg-orange-200 text-orange-800 font-semibold text-[11px]">Nghi sai</button>
+              <button type="button" onclick="setCueReviewStatus(${idx}, 'approved')" class="px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-[11px]">Đã duyệt</button>
+            </div>
           </div>
-          <div class="text-sm font-bold text-gray-900">${c.text}</div>
+          <div class="text-sm font-bold text-gray-900">${escapeHtml(c.text)}</div>
           <div class="text-xs">${renderColoredPinyin(c.phonetic || getChinesePinyin(c.text))}</div>
           <div class="flex flex-wrap gap-y-1">${wordTags}</div>
           <div class="grid sm:grid-cols-2 gap-2">
@@ -5386,7 +5591,8 @@
     function setCueReviewStatus(idx, status) {
       if (!editableCues[idx]) return;
       editableCues[idx].status = status;
-      renderStep4Preview();
+      if (wizardStep === 3) renderStep3Cues();
+      else renderStep4Preview();
     }
 
     function renderStep4Preview() {
@@ -5465,18 +5671,92 @@
       }).join('');
     }
 
+    function slugifyLabTitle(str) {
+      const ascii = String(str || 'lesson')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/đ/gi, 'd')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '');
+      return ascii || 'lesson';
+    }
+
+    function defaultUniqueLessonTitle() {
+      const d = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      return `Bài mới ${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    function buildTingflowLessonPayload({ title, level, stage, recommendedSpeed, sourceType, youtubeId, duration, cues }) {
+      const cleanTitle = (title || '').trim() || defaultUniqueLessonTitle();
+      const stageNum = Math.min(4, Math.max(1, parseInt(stage, 10) || 1));
+      const speedNum = Number(recommendedSpeed) || 1.0;
+      const ytId = (youtubeId || '').trim();
+      const isAudioOnly = sourceType === 'local';
+      const sentences = (cues || [])
+        .filter(c => c && (c.text || c.hanzi || '').trim())
+        .map((c, idx) => {
+          const hanzi = (c.text || c.hanzi || '').trim();
+          const start = Math.max(0, Number(c.start ?? c.start_time ?? 0) || 0);
+          const rawEnd = Number(c.end ?? c.end_time ?? (start + 2));
+          const end = Number((rawEnd > start ? rawEnd : start + 1.0).toFixed(2));
+          return {
+            id: `s${idx + 1}`,
+            start_time: Number(start.toFixed(2)),
+            end_time: end,
+            hanzi,
+            pinyin: (c.phonetic || c.pinyin || getChinesePinyin(hanzi)).trim(),
+            vietnamese: (c.translation || c.vietnamese || '').trim() || '(Chưa dịch)',
+            cloze_targets: [],
+            audio_xray: [] // Để trống cho Studio của Tingflow điền sau
+          };
+        });
+
+      const lastEnd = sentences.length ? sentences[sentences.length - 1].end_time : 1;
+      const totalDur = Math.max(1, Math.round(Number(duration) || lastEnd));
+
+      return {
+        id: `lab-${slugifyLabTitle(cleanTitle)}-${Date.now()}`,
+        stage: stageNum,
+        title: cleanTitle,
+        level: level || 'HSK 3',
+        duration_seconds: totalDur,
+        recommended_speed: speedNum,
+        media: {
+          type: isAudioOnly ? 'audio' : 'youtube',
+          src: isAudioOnly ? 'local-audio' : `https://www.youtube.com/watch?v=${ytId || '9bZkp7q19f0'}`,
+          youtube_id: isAudioOnly ? '' : (ytId || '9bZkp7q19f0')
+        },
+        sentences
+      };
+    }
+
     function exportLessonAsJson(lessonObj) {
-      const dataStr = JSON.stringify(lessonObj, null, 2);
+      const payload = Array.isArray(lessonObj?.sentences)
+        ? lessonObj
+        : buildTingflowLessonPayload({
+            title: lessonObj?.title,
+            level: lessonObj?.level,
+            stage: lessonObj?.stage || 1,
+            recommendedSpeed: lessonObj?.recommended_speed || 1.0,
+            sourceType: lessonObj?.sourceType || 'youtube',
+            youtubeId: lessonObj?.youtubeId,
+            duration: lessonObj?.duration,
+            cues: lessonObj?.cues || []
+          });
+      const dataStr = JSON.stringify(payload, null, 2);
       const blob = new Blob([dataStr], { type: 'application/json;charset=utf-8' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `${(lessonObj.title || 'corodomo-lesson').replace(/[^a-zA-Z0-9\u4e00-\u9fff_-]+/g, '_')}.json`;
+      a.download = `${payload.id}.json`;
       document.body.appendChild(a);
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
-      showToast('Đã tải về tệp bài học .JSON!');
+      showToast('Đã tải về tệp bài học chuẩn Tingflow .JSON!');
+      return payload;
     }
 
     function exportCurrentLessonJson() {
@@ -5484,18 +5764,19 @@
     }
 
     function exportWizardCuesJson() {
-      const title = document.getElementById('import-title').value.trim() || 'Bai_hoc_Tieng_Trung';
-      exportLessonAsJson({
-        id: 'json-' + Date.now(),
-        lang: 'zh',
+      const title = document.getElementById('import-title').value.trim() || defaultUniqueLessonTitle();
+      const stage = document.getElementById('import-tingflow-stage')?.value || '2';
+      const recommendedSpeed = document.getElementById('import-recommended-speed')?.value || '1.0';
+      return exportLessonAsJson(buildTingflowLessonPayload({
+        title,
         level: document.getElementById('import-hsk-level').value,
+        stage,
+        recommendedSpeed,
         sourceType: importSourceMode,
         youtubeId: extractYouTubeId(document.getElementById('import-yt-url').value),
-        bvid: extractBilibiliId(document.getElementById('import-bili-url').value),
-        title,
         duration: editableCues.length ? editableCues[editableCues.length - 1].end : 0,
         cues: editableCues
-      });
+      }));
     }
 
     function importLessonJsonFile(input) {
@@ -5593,8 +5874,10 @@
         return;
       }
 
-      const title = document.getElementById('import-title').value.trim() || 'Bài học Tiếng Trung mới';
+      const title = document.getElementById('import-title').value.trim() || defaultUniqueLessonTitle();
       const level = document.getElementById('import-hsk-level').value;
+      const stage = parseInt(document.getElementById('import-tingflow-stage')?.value || '2', 10) || 2;
+      const recommended_speed = Number(document.getElementById('import-recommended-speed')?.value || '1.0') || 1.0;
       const newId = 'custom-' + Date.now();
 
       const ytVal = document.getElementById('import-yt-url').value.trim();
@@ -5609,6 +5892,8 @@
         id: newId,
         lang: 'zh',
         level,
+        stage,
+        recommended_speed,
         sourceType: finalSource,
         title,
         duration: validCues[validCues.length - 1].end,

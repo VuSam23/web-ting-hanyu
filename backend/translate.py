@@ -40,8 +40,18 @@ LOOKUP_PROMPT = (
 )
 
 
+def _get_client_ip(request: Request) -> str:
+    # Render/reverse-proxy đặt IP thật ở header X-Forwarded-For (chỉ tin cậy khi chạy sau proxy)
+    xff = request.headers.get("x-forwarded-for", "").strip()
+    if xff:
+        first_ip = xff.split(",")[0].strip()
+        if first_ip:
+            return first_ip
+    return request.client.host if request.client else "unknown"
+
+
 def _check_rate_limit(request: Request):
-    ip = request.client.host if request.client else "unknown"
+    ip = _get_client_ip(request)
     now = time.time()
     q = _IP_HITS[ip]
     while q and now - q[0] > RATE_LIMIT_WINDOW:
@@ -126,14 +136,23 @@ def _translate_via_fallback(texts: List[str]) -> Optional[List[str]]:
     return results if any(results) else None
 
 
+MAX_TRANSLATE_ITEMS = 60
+MAX_TRANSLATE_CHARS = 6000
+
+
 class TranslateRequest(BaseModel):
-    texts: List[str] = Field(..., max_length=60)
+    texts: List[str] = Field(..., max_length=MAX_TRANSLATE_ITEMS)
 
 
 @router.post("/api/translate")
 def api_translate(req: TranslateRequest, request: Request):
     _check_rate_limit(request)
     raw_texts = [t.strip() for t in req.texts]
+    if sum(len(t) for t in raw_texts) > MAX_TRANSLATE_CHARS:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Tổng độ dài văn bản vượt quá giới hạn {MAX_TRANSLATE_CHARS} ký tự mỗi lượt."
+        )
     if not raw_texts:
         return {"translations": [], "source": "empty", "draft": True}
 

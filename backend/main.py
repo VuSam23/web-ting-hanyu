@@ -28,11 +28,12 @@ DEFAULT_ALLOWED_ORIGINS = [
     "http://127.0.0.1:5500",
 ]
 _raw_origins = os.getenv("ALLOWED_ORIGINS", "").strip()
-allowed_origins = (
-    [o.strip().rstrip("/") for o in _raw_origins.split(",") if o.strip()]
-    if _raw_origins
-    else DEFAULT_ALLOWED_ORIGINS
-)
+_parsed_origins = [
+    o.strip().rstrip("/")
+    for o in _raw_origins.split(",")
+    if o.strip() and o.strip() != "*"
+]
+allowed_origins = _parsed_origins if _parsed_origins else DEFAULT_ALLOWED_ORIGINS
 
 app.add_middleware(
     CORSMiddleware,
