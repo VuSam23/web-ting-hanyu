@@ -1396,7 +1396,7 @@
             <div class="flex flex-wrap items-center gap-3 text-xs text-gray-600">
               <label class="flex items-center gap-1.5">
                 URL Backend (FastAPI):
-                <input id="wiz-backend-url" type="text" value="http://localhost:8000" oninput="saveBackendUrlConfig(this.value)" placeholder="http://localhost:8000" class="w-48 px-2.5 py-1 border border-gray-300 rounded-lg text-xs font-mono outline-none focus:ring-2 focus:ring-emerald-500">
+                <input id="wiz-backend-url" type="text" value="" oninput="saveBackendUrlConfig(this.value)" placeholder="https://web-ting-hanyu.onrender.com" class="w-56 px-2.5 py-1 border border-gray-300 rounded-lg text-xs font-mono outline-none focus:ring-2 focus:ring-emerald-500">
               </label>
               <label class="flex items-center gap-1.5">
                 Thời lượng ước tính (phút, nếu >5p để chia lô):
@@ -4595,15 +4595,22 @@
       }[ch]));
     }
 
+    function getDefaultBackendUrl() {
+      const h = window.location.hostname;
+      return (h === 'localhost' || h === '127.0.0.1' || window.location.protocol === 'file:')
+        ? 'http://localhost:8000'
+        : 'https://web-ting-hanyu.onrender.com';
+    }
+
     function getBackendUrl() {
       const inputVal = document.getElementById('wiz-backend-url')?.value?.trim();
-      const raw = inputVal || safeStorageGet(STORAGE_BACKEND_URL, 'http://localhost:8000') || 'http://localhost:8000';
+      const raw = inputVal || safeStorageGet(STORAGE_BACKEND_URL, '') || getDefaultBackendUrl();
       return raw.replace(/\/+$/, '');
     }
 
     function saveBackendUrlConfig(val) {
-      const clean = (val || '').trim().replace(/\/+$/, '') || 'http://localhost:8000';
-      safeStorageSet(STORAGE_BACKEND_URL, clean);
+      const clean = (val || '').trim().replace(/\/+$/, '');
+      safeStorageSet(STORAGE_BACKEND_URL, clean || getDefaultBackendUrl());
     }
 
     async function runBackendFetchCaptions(autoCascade = false) {
@@ -4618,30 +4625,34 @@
       }
 
       const backendUrl = getBackendUrl();
-      setPipelineProgress(true, 15, `Đang kết nối Backend (${backendUrl})...`);
+      setPipelineProgress(true, 15, 'Đang đánh thức máy chủ Render (mất ~45s lần đầu)...');
 
-      // Ping nhanh /health để fallback mượt mà nếu backend chưa bật
+      // Ping /health với timeout 60s để chờ Render Free cold-start
       try {
         const ctrl = new AbortController();
-        const tid = setTimeout(() => ctrl.abort(), 2500);
+        const tid = setTimeout(() => ctrl.abort(), 60000);
         const ping = await fetch(`${backendUrl}/health`, { method: 'GET', signal: ctrl.signal });
         clearTimeout(tid);
         if (!ping.ok) throw new Error('BACKEND_UNHEALTHY');
       } catch (_) {
         setPipelineProgress(false);
         if (!autoCascade) {
-          showImportError(`<strong>Không kết nối được Backend tại <code>${escapeHtml(backendUrl)}</code>:</strong> Có thể máy chủ FastAPI chưa chạy.<br><em>Cách khắc phục:</em> 1) Chạy <code>uvicorn main:app --host 0.0.0.0 --port 8000</code> trong thư mục <code>backend/</code>; 2) Hoặc bấm <strong>"Chạy tự động A → B → C → D"</strong> để dùng các phương án trên trình duyệt.`);
+          showImportError(`<strong>Không kết nối được Backend tại <code>${escapeHtml(backendUrl)}</code>:</strong> Có thể máy chủ FastAPI chưa chạy hoặc quá thời gian chờ 60s.<br><em>Cách khắc phục:</em> 1) Thử lại sau vài giây; 2) Hoặc bấm <strong>"Chạy tự động A → B → C → D"</strong> để dùng các phương án trên trình duyệt.`);
         }
         return false;
       }
 
       try {
-        setPipelineProgress(true, 45, 'Backend đang bóc phụ đề CC tiếng Trung (hoặc chép lời Whisper)...');
+        setPipelineProgress(true, 45, 'Đang đánh thức máy chủ Render (mất ~45s lần đầu)...');
+        const fetchCtrl = new AbortController();
+        const fetchTid = setTimeout(() => fetchCtrl.abort(), 60000);
         const resp = await fetch(`${backendUrl}/api/fetch-captions`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ youtube_url: ytUrl, use_whisper_fallback: true })
+          body: JSON.stringify({ youtube_url: ytUrl, use_whisper_fallback: true }),
+          signal: fetchCtrl.signal
         });
+        clearTimeout(fetchTid);
         if (!resp.ok) {
           const errJson = await resp.json().catch(() => ({}));
           throw new Error(errJson.detail || `HTTP_${resp.status}`);
