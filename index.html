@@ -4880,6 +4880,8 @@
 
     function formatBackendCaptionErrorHtml(errObj) {
       const reason = errObj?.reason || 'unknown';
+      const stage = errObj?.stage || '';
+      const rawDetail = errObj?.detail ? maskApiKeys(String(errObj.detail)).slice(0, 200) : '';
       const langs = Array.isArray(errObj?.available_langs) ? errObj.available_langs.filter(Boolean) : [];
       const langsText = langs.length ? langs.join(', ') : 'không có';
 
@@ -4892,8 +4894,12 @@
         message = 'Video này ở chế độ riêng tư hoặc không khả dụng. Hãy dán bản chép lời hoặc tải file lên.';
       }
 
+      const stageHtml = stage ? ` <code class="ml-1">Tầng: ${escapeHtml(stage)}</code>` : '';
+      const detailHtml = rawDetail ? `<div class="mt-1"><strong>Chi tiết kỹ thuật:</strong> <code class="break-all">${escapeHtml(rawDetail)}</code></div>` : '';
+
       return `
-        <div><strong>Không lấy được phụ đề tự động:</strong> ${message}</div>
+        <div><strong>Không lấy được phụ đề tự động:</strong> ${message}${stageHtml}</div>
+        ${detailHtml}
         <div class="mt-2.5 flex flex-wrap gap-2">
           <button type="button" onclick="switchStep1Tab('B'); clearImportError();" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Chuyển sang Phương án D (Dán chép lời)</button>
           <button type="button" onclick="switchStep1Tab('C'); clearImportError();" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">Chuyển sang Phương án B/C (Tệp cục bộ)</button>
@@ -4975,7 +4981,9 @@
         }
         const srcLabel = data.source === 'youtube_transcript_api'
           ? 'YouTube Transcript'
-          : (data.source === 'youtube_cc' ? 'YouTube CC' : 'Faster-Whisper');
+          : (data.source === 'youtube_cc'
+            ? 'YouTube CC'
+            : (data.source === 'backend_gemini' ? 'Backend Gemini' : 'Faster-Whisper'));
         setPipelineProgress(true, 100, `Backend (${srcLabel}) hoàn tất: đã tạo ${editableCues.length} câu!`);
         showToast(`Lấy phụ đề thành công qua Backend (${srcLabel}, ${editableCues.length} câu)!`);
         goToWizardStep(2);

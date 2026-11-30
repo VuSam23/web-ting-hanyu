@@ -1,5 +1,6 @@
 import os
 import re
+import json
 import tempfile
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -13,6 +14,11 @@ try:
     from youtube_transcript_api import YouTubeTranscriptApi
 except ImportError:
     YouTubeTranscriptApi = None
+
+try:
+    from google import genai
+except ImportError:
+    genai = None
 
 app = FastAPI(title="HanFlow Chinese Caption Extractor")
 
@@ -119,7 +125,19 @@ def classify_yt_error(exc: Exception) -> str:
     return "unknown"
 
 
-def _error_response(status_code: int, stage: str, reason: str, available_langs=None):
+def _mask_secret(text: str) -> str:
+    cleaned = re.sub(r"AIza[A-Za-z0-9_-]+", "AIza***", str(text or ""))
+    gemini_key = os.getenv("GEMINI_API_KEY", "").strip()
+    if gemini_key:
+        cleaned = cleaned.replace(gemini_key, "AIza***")
+    cookies_txt = os.getenv("YOUTUBE_COOKIES_TXT", "").strip()
+    if cookies_txt:
+        cleaned = cleaned.replace(cookies_txt, "[COOKIES_REDACTED]")
+    return cleaned
+
+
+def _error_response(status_code: int, stage: str, reason: str, available_langs=None, detail: str = ""):
+    masked_detail = _mask_secret(detail).strip()[:200]
     return JSONResponse(
         status_code=status_code,
         content={
@@ -127,16 +145,72 @@ def _error_response(status_code: int, stage: str, reason: str, available_langs=N
             "stage": stage,
             "reason": reason,
             "available_langs": available_langs if available_langs is not None else [],
+            "detail": masked_detail,
         },
     )
 
 
+def _fetch_via_gemini_youtube(video_id: str):
+    """
+    Tầng dự phòng cuối dùng google-genai đọc trực tiếp URL YouTube nếu có GEMINI_API_KEY.
+    Trả về (cues_or_none, reason_or_none, masked_detail).
+    """
+    api_key = os.getenv("GEMINI_API_KEY", "").strip()
+    if not genai or not api_key or not video_id:
+        return None, "unknown", "Chưa cấu hình GEMINI_API_KEY trên máy chủ."
+
+    model_name = os.getenv("GEMINI_MODEL", "gemini-3.8-flash").strip() or "gemini-3.8-flash"
+    prompt = (
+        "Hãy nghe và chép lại toàn bộ lời thoại tiếng Trung trong video YouTube này. "
+        "Trả về DUY NHẤT một mảng JSON hợp lệ có dạng: "
+        '[{"start": 0.0, "end": 3.5, "text": "câu tiếng Trung"}]. '
+        "Không thêm giải thích hay markdown."
+    )
+    try:
+        client = genai.Client(api_key=api_key)
+        resp = client.models.generate_content(
+            model=model_name,
+            contents=[
+                {"file_data": {"file_uri": f"https://www.youtube.com/watch?v={video_id}"}},
+                prompt,
+            ],
+            config={
+                "response_mime_type": "application/json",
+                "temperature": 0.2,
+            },
+        )
+        raw = (resp.text or "").strip()
+        cleaned = re.sub(r"```json\s*|```", "", raw, flags=re.IGNORECASE).strip()
+        m = re.search(r"\[[\s\S]*\]", cleaned)
+        if not m:
+            return None, "no_captions", _mask_secret(cleaned)[:200]
+        parsed = json.loads(m.group(0))
+        if not isinstance(parsed, list):
+            return None, "no_captions", _mask_secret(cleaned)[:200]
+        cues = []
+        for item in parsed:
+            if not isinstance(item, dict):
+                continue
+            txt = str(item.get("text", "")).strip()
+            if not txt:
+                continue
+            s = round(float(item.get("start", 0.0) or 0.0), 2)
+            e = round(max(s + 0.8, float(item.get("end", s + 3.0) or (s + 3.0))), 2)
+            cues.append({"start": s, "end": e, "text": txt})
+        if cues:
+            return cues, None, ""
+        return None, "no_captions", "Gemini không trích xuất được câu tiếng Trung nào."
+    except Exception as exc:
+        reason = classify_yt_error(exc)
+        return None, reason, _mask_secret(str(exc))[:200]
+
+
 def fetch_via_transcript_api(video_id: str):
     """
-    Returns tuple: (cues_or_none, failure_reason_or_none, available_langs)
+    Returns tuple: (cues_or_none, failure_reason_or_none, available_langs, detail)
     """
     if not YouTubeTranscriptApi or not video_id:
-        return None, "unknown", []
+        return None, "unknown", [], "youtube-transcript-api chưa sẵn sàng."
     available_langs = []
     try:
         transcript_list = YouTubeTranscriptApi.list_transcripts(video_id)
@@ -157,7 +231,7 @@ def fetch_via_transcript_api(video_id: str):
 
         if not transcript:
             reason = "no_chinese_captions" if available_langs else "no_captions"
-            return None, reason, available_langs
+            return None, reason, available_langs, ""
 
         raw_items = transcript.fetch()
         cues = []
@@ -170,10 +244,10 @@ def fetch_via_transcript_api(video_id: str):
             end = round(max(start + 0.5, start + dur), 2)
             cues.append({"start": start, "end": end, "text": text})
         if cues:
-            return cues, None, available_langs
-        return None, "no_captions", available_langs
+            return cues, None, available_langs, ""
+        return None, "no_captions", available_langs, "Transcript rỗng."
     except Exception as exc:
-        return None, classify_yt_error(exc), available_langs
+        return None, classify_yt_error(exc), available_langs, _mask_secret(str(exc))[:200]
 
 
 def _has_chinese_lang(langs):
@@ -185,19 +259,28 @@ def _has_chinese_lang(langs):
 def fetch_captions(req: FetchRequest):
     url = req.youtube_url.strip()
     if not url:
-        return _error_response(400, "transcript_api", "unknown", [])
+        return _error_response(400, "transcript_api", "unknown", [], "Thiếu đường dẫn YouTube.")
+
+    last_stage = "transcript_api"
+    last_reason = "unknown"
+    last_detail = ""
+    last_langs = []
+    last_status = 502
 
     # TẦNG 1: youtube-transcript-api (nhanh nhất, không tải video)
     video_id = extract_youtube_id(url)
     if video_id:
-        t1_cues, t1_reason, t1_langs = fetch_via_transcript_api(video_id)
+        t1_cues, t1_reason, t1_langs, t1_detail = fetch_via_transcript_api(video_id)
         if t1_cues:
             return {"ok": True, "source": "youtube_transcript_api", "cues": t1_cues}
         if t1_reason == "no_chinese_captions" and t1_langs:
-            return _error_response(404, "transcript_api", "no_chinese_captions", t1_langs)
+            return _error_response(404, "transcript_api", "no_chinese_captions", t1_langs, t1_detail)
+        last_reason = t1_reason or "unknown"
+        last_detail = t1_detail
+        last_langs = t1_langs
 
     with tempfile.TemporaryDirectory() as tmpdir:
-        # TẦNG 2 & 3: yt-dlp giả lập client di động/TV + Cookies tùy chọn (không bao giờ log cookies)
+        # TẦNG 2: yt-dlp giả lập client di động/TV + Cookies tùy chọn (không bao giờ log cookies)
         base_opts = {
             "quiet": True,
             "no_warnings": True,
@@ -212,6 +295,7 @@ def fetch_captions(req: FetchRequest):
 
         # Kiểm tra danh sách ngôn ngữ phụ đề trước (KHÔNG tải video/audio)
         available_langs = []
+        probe_failed = False
         try:
             probe_opts = {**base_opts, "skip_download": True}
             with yt_dlp.YoutubeDL(probe_opts) as ydl:
@@ -221,75 +305,105 @@ def fetch_captions(req: FetchRequest):
             available_langs = sorted(
                 {k for k in list(subs.keys()) + list(auto_subs.keys()) if k and k != "live_chat"}
             )
+            last_langs = available_langs
         except Exception as exc:
-            reason = classify_yt_error(exc)
-            status = 429 if reason == "rate_limited" else (403 if reason in ("blocked_bot", "private") else 502)
-            return _error_response(status, "ytdlp_subs", reason, [])
+            probe_failed = True
+            last_stage = "ytdlp_subs"
+            last_reason = classify_yt_error(exc)
+            last_detail = _mask_secret(str(exc))[:200]
+            last_status = 429 if last_reason == "rate_limited" else (403 if last_reason in ("blocked_bot", "private") else 502)
 
-        # Nếu có phụ đề ngôn ngữ khác nhưng không có tiếng Trung -> trả về no_chinese_captions ngay
-        if available_langs and not _has_chinese_lang(available_langs):
-            return _error_response(404, "ytdlp_subs", "no_chinese_captions", available_langs)
+        if not probe_failed:
+            # Nếu có phụ đề ngôn ngữ khác nhưng không có tiếng Trung -> trả về no_chinese_captions ngay
+            if available_langs and not _has_chinese_lang(available_langs):
+                return _error_response(404, "ytdlp_subs", "no_chinese_captions", available_langs, "")
 
-        # Nếu có phụ đề tiếng Trung -> tải phụ đề .vtt và KHÔNG tải âm thanh
-        if available_langs and _has_chinese_lang(available_langs):
-            try:
-                sub_opts = {
-                    **base_opts,
-                    "skip_download": True,
-                    "writesubtitles": True,
-                    "writeautomaticsub": True,
-                    "subtitleslangs": ZH_SUB_LANGS,
-                    "subtitlesformat": "vtt",
-                    "outtmpl": os.path.join(tmpdir, "sub.%(ext)s"),
-                }
-                with yt_dlp.YoutubeDL(sub_opts) as ydl:
-                    ydl.download([url])
-                vtt_files = [f for f in os.listdir(tmpdir) if f.endswith(".vtt")]
-                if vtt_files:
-                    with open(os.path.join(tmpdir, vtt_files[0]), "r", encoding="utf-8") as f:
-                        cues = parse_vtt_to_cues(f.read())
+            # Nếu có phụ đề tiếng Trung -> tải phụ đề .vtt và KHÔNG tải âm thanh
+            if available_langs and _has_chinese_lang(available_langs):
+                try:
+                    sub_opts = {
+                        **base_opts,
+                        "skip_download": True,
+                        "writesubtitles": True,
+                        "writeautomaticsub": True,
+                        "subtitleslangs": ZH_SUB_LANGS,
+                        "subtitlesformat": "vtt",
+                        "outtmpl": os.path.join(tmpdir, "sub.%(ext)s"),
+                    }
+                    with yt_dlp.YoutubeDL(sub_opts) as ydl:
+                        ydl.download([url])
+                    vtt_files = [f for f in os.listdir(tmpdir) if f.endswith(".vtt")]
+                    if vtt_files:
+                        with open(os.path.join(tmpdir, vtt_files[0]), "r", encoding="utf-8") as f:
+                            cues = parse_vtt_to_cues(f.read())
+                        if cues:
+                            return {"ok": True, "source": "youtube_cc", "cues": cues}
+                    last_stage = "ytdlp_subs"
+                    last_reason = "no_captions"
+                    last_status = 404
+                except Exception as exc:
+                    last_stage = "ytdlp_subs"
+                    last_reason = classify_yt_error(exc)
+                    last_detail = _mask_secret(str(exc))[:200]
+                    last_status = 429 if last_reason == "rate_limited" else (403 if last_reason in ("blocked_bot", "private") else 502)
+            elif not req.use_whisper_fallback:
+                last_stage = "ytdlp_subs"
+                last_reason = "no_captions"
+                last_status = 404
+            else:
+                # Chỉ tải âm thanh khi video thực sự không có phụ đề nào
+                audio_path = None
+                try:
+                    audio_opts = {
+                        **base_opts,
+                        "format": "bestaudio[ext=m4a]/bestaudio/best",
+                        "outtmpl": os.path.join(tmpdir, "audio.%(ext)s"),
+                    }
+                    with yt_dlp.YoutubeDL(audio_opts) as ydl:
+                        ydl.download([url])
+                    audio_files = [f for f in os.listdir(tmpdir) if f.startswith("audio.")]
+                    if audio_files:
+                        audio_path = os.path.join(tmpdir, audio_files[0])
+                except Exception as exc:
+                    last_stage = "ytdlp_audio"
+                    last_reason = classify_yt_error(exc)
+                    last_detail = _mask_secret(str(exc))[:200]
+                    last_status = 429 if last_reason == "rate_limited" else (403 if last_reason in ("blocked_bot", "private") else 502)
+
+                if audio_path and os.path.exists(audio_path):
+                    segments, _ = whisper_model.transcribe(
+                        audio_path,
+                        language="zh",
+                        vad_filter=True,
+                        beam_size=5,
+                    )
+                    cues = [
+                        {"start": round(seg.start, 2), "end": round(seg.end, 2), "text": seg.text.strip()}
+                        for seg in segments
+                        if seg.text.strip()
+                    ]
                     if cues:
-                        return {"ok": True, "source": "youtube_cc", "cues": cues}
-            except Exception as exc:
-                reason = classify_yt_error(exc)
-                status = 429 if reason == "rate_limited" else (403 if reason in ("blocked_bot", "private") else 502)
-                return _error_response(status, "ytdlp_subs", reason, available_langs)
+                        return {"ok": True, "source": "faster_whisper", "cues": cues}
+                    last_stage = "ytdlp_audio"
+                    last_reason = "no_captions"
+                    last_status = 404
+                elif last_stage != "ytdlp_audio":
+                    last_stage = "ytdlp_audio"
+                    last_reason = "unknown"
+                    last_detail = "Không thể tải luồng âm thanh từ video này."
+                    last_status = 502
 
-        # Chỉ tải âm thanh khi video thực sự không có phụ đề nào
-        if not req.use_whisper_fallback:
-            return _error_response(404, "ytdlp_subs", "no_captions", available_langs)
-
-        audio_path = None
-        try:
-            audio_opts = {
-                **base_opts,
-                "format": "bestaudio[ext=m4a]/bestaudio/best",
-                "outtmpl": os.path.join(tmpdir, "audio.%(ext)s"),
-            }
-            with yt_dlp.YoutubeDL(audio_opts) as ydl:
-                ydl.download([url])
-            audio_files = [f for f in os.listdir(tmpdir) if f.startswith("audio.")]
-            if audio_files:
-                audio_path = os.path.join(tmpdir, audio_files[0])
-        except Exception as exc:
-            reason = classify_yt_error(exc)
-            status = 429 if reason == "rate_limited" else (403 if reason in ("blocked_bot", "private") else 502)
-            return _error_response(status, "ytdlp_audio", reason, available_langs)
-
-        if not audio_path or not os.path.exists(audio_path):
-            return _error_response(502, "ytdlp_audio", "unknown", available_langs)
-
-        segments, _ = whisper_model.transcribe(
-            audio_path,
-            language="zh",
-            vad_filter=True,
-            beam_size=5,
+    # TẦNG 3 (DỰ PHÒNG): Gọi Gemini đọc trực tiếp URL YouTube nếu có GEMINI_API_KEY trên Render
+    if video_id and os.getenv("GEMINI_API_KEY", "").strip():
+        gem_cues, gem_reason, gem_detail = _fetch_via_gemini_youtube(video_id)
+        if gem_cues:
+            return {"ok": True, "source": "backend_gemini", "cues": gem_cues}
+        return _error_response(
+            502 if gem_reason != "rate_limited" else 429,
+            "backend_gemini",
+            gem_reason or last_reason,
+            last_langs,
+            gem_detail or last_detail,
         )
-        cues = [
-            {"start": round(seg.start, 2), "end": round(seg.end, 2), "text": seg.text.strip()}
-            for seg in segments
-            if seg.text.strip()
-        ]
-        if not cues:
-            return _error_response(404, "ytdlp_audio", "no_captions", available_langs)
-        return {"ok": True, "source": "faster_whisper", "cues": cues}
+
+    return _error_response(last_status, last_stage, last_reason, last_langs, last_detail)
