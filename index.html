@@ -4395,13 +4395,83 @@
       return decodedFloat32Audio;
     }
 
+    const GEMINI_CLIENT_MODEL = 'gemini-2.5-flash';
+
+    function getLiveGeminiApiKey() {
+      const inputEl = document.getElementById('wiz-gemini-key');
+      const key = (inputEl ? inputEl.value : sessionGeminiApiKey || '').trim();
+      sessionGeminiApiKey = key;
+      return key;
+    }
+
+    function maskApiKeys(str) {
+      return String(str || '').replace(/AIza[A-Za-z0-9_-]+/g, 'AIza***');
+    }
+
+    function formatGeminiErrorHtml(methodLabel, err) {
+      const meta = err?.geminiMeta || {};
+      const model = meta.model || GEMINI_CLIENT_MODEL;
+      const kind = meta.kind || (meta.httpStatus ? 'http' : 'network');
+      const httpStatus = Number(meta.httpStatus || 0);
+
+      let statusLabel = 'Lỗi mạng';
+      if (kind === 'invalid_json') {
+        statusLabel = 'JSON sai định dạng';
+      } else if (httpStatus > 0) {
+        statusLabel = `HTTP ${httpStatus}`;
+      }
+
+      const rawOriginal = meta.rawMessage || err?.message || 'Không có phản hồi chi tiết.';
+      const maskedSnippet = maskApiKeys(rawOriginal).slice(0, 200);
+
+      let guide = '';
+      if (kind === 'invalid_json') {
+        guide = 'Gemini trả về văn bản không đúng cấu trúc JSON — bấm thử lại hoặc chuyển sang Phương án D.';
+      } else if (httpStatus === 400) {
+        guide = 'Yêu cầu không hợp lệ hoặc Gemini không hỗ trợ đọc trực tiếp link YouTube/định dạng tệp này — thử tải tệp audio lên (Phương án C) hoặc dán bản chép lời (Phương án D).';
+      } else if (httpStatus === 401 || httpStatus === 403) {
+        guide = 'Khóa API không hợp lệ, bị giới hạn tên miền (HTTP referrer), hoặc chưa bật Generative Language API trong Google Cloud / AI Studio.';
+      } else if (httpStatus === 404) {
+        guide = 'Tên model không tồn tại hoặc không hỗ trợ phương thức này — kiểm tra lại tên model trong code.';
+      } else if (httpStatus === 429) {
+        guide = 'Hết hạn mức miễn phí (RPM/RPD) của khóa API — đợi 1 phút rồi thử lại hoặc dùng khóa khác.';
+      } else if (httpStatus > 0) {
+        guide = `Máy chủ Gemini trả về mã lỗi ${httpStatus} — vui lòng thử lại sau hoặc chuyển sang Phương án D.`;
+      } else {
+        guide = 'Trình duyệt không kết nối được tới generativelanguage.googleapis.com (kiểm tra mạng, VPN hoặc tiện ích chặn quảng cáo).';
+      }
+
+      return `
+        <div class="space-y-1.5">
+          <div><strong>${escapeHtml(methodLabel)} thất bại:</strong> <code>Model: ${escapeHtml(model)}</code> • <code>${escapeHtml(statusLabel)}</code></div>
+          <div><strong>Nội dung lỗi gốc:</strong> <code class="break-all">${escapeHtml(maskedSnippet)}</code></div>
+          <div><em>Hướng dẫn:</em> ${escapeHtml(guide)}</div>
+        </div>
+      `;
+    }
+
     // --- Helper: Parse & Validate Gemini JSON ---
     function parseAndValidateGeminiCues(rawText, offsetSeconds = 0) {
       const cleaned = (rawText || '').replace(/```json\s*/gi, '').replace(/```/g, '').trim();
       const arrMatch = cleaned.match(/\[[\s\S]*\]/);
-      if (!arrMatch) throw new Error('INVALID_JSON');
-      const parsed = JSON.parse(arrMatch[0]);
-      if (!Array.isArray(parsed)) throw new Error('INVALID_JSON');
+      if (!arrMatch) {
+        const e = new Error('INVALID_JSON');
+        e.geminiMeta = { model: GEMINI_CLIENT_MODEL, kind: 'invalid_json', httpStatus: 200, rawMessage: cleaned || 'Phản hồi rỗng' };
+        throw e;
+      }
+      let parsed;
+      try {
+        parsed = JSON.parse(arrMatch[0]);
+      } catch (jsonErr) {
+        const e = new Error('INVALID_JSON');
+        e.geminiMeta = { model: GEMINI_CLIENT_MODEL, kind: 'invalid_json', httpStatus: 200, rawMessage: jsonErr.message || cleaned };
+        throw e;
+      }
+      if (!Array.isArray(parsed)) {
+        const e = new Error('INVALID_JSON');
+        e.geminiMeta = { model: GEMINI_CLIENT_MODEL, kind: 'invalid_json', httpStatus: 200, rawMessage: cleaned };
+        throw e;
+      }
       return parsed
         .filter(item => item && typeof item.text === 'string' && item.text.trim())
         .map(item => {
@@ -4420,8 +4490,9 @@
     }
 
     async function callGeminiWithRetry(partsPayload, maxRetries = 2) {
-      if (!sessionGeminiApiKey) throw new Error('NO_API_KEY');
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(sessionGeminiApiKey)}`;
+      const apiKey = getLiveGeminiApiKey();
+      if (!apiKey) throw new Error('NO_API_KEY');
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_CLIENT_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`;
       let lastErr = null;
       for (let attempt = 0; attempt <= maxRetries; attempt++) {
         try {
@@ -4432,13 +4503,41 @@
           });
           if (!resp.ok) {
             const errBody = await resp.text();
-            throw new Error(`HTTP_${resp.status}: ${errBody.slice(0, 120)}`);
+            let errMsg = errBody;
+            try {
+              const parsedErr = JSON.parse(errBody);
+              if (parsedErr?.error?.message) errMsg = parsedErr.error.message;
+            } catch (_) {}
+            const httpErr = new Error(`HTTP_${resp.status}`);
+            httpErr.geminiMeta = {
+              model: GEMINI_CLIENT_MODEL,
+              kind: 'http',
+              httpStatus: resp.status,
+              rawMessage: errMsg || `HTTP ${resp.status}`
+            };
+            // Lỗi client (400/401/403/404) không cần retry
+            if ([400, 401, 403, 404].includes(resp.status)) {
+              throw httpErr;
+            }
+            lastErr = httpErr;
+            continue;
           }
           const data = await resp.json();
           const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
           return text;
         } catch (err) {
+          if (!err.geminiMeta) {
+            err.geminiMeta = {
+              model: GEMINI_CLIENT_MODEL,
+              kind: 'network',
+              httpStatus: 0,
+              rawMessage: err.message || 'Lỗi kết nối mạng'
+            };
+          }
           lastErr = err;
+          if (err.geminiMeta?.kind === 'http' && [400, 401, 403, 404].includes(err.geminiMeta.httpStatus)) {
+            throw err;
+          }
         }
       }
       throw lastErr || new Error('API_ERROR');
@@ -4456,12 +4555,9 @@
         return false;
       }
 
-      if (!sessionGeminiApiKey) {
-        showImportError('<strong>Phương án A cần Gemini API Key:</strong> Hiện chưa có API Key trong phiên.<br><em>Cách khắc phục:</em> 1) Nhập Gemini API Key vào ô phía trên; 2) Hoặc dùng <strong>Phương án B</strong> (Whisper trên trình duyệt) / <strong>Phương án D</strong> (copy "Hiện bản chép lời" từ YouTube).');
-        if (autoCascade) {
-          switchStep1Tab('C');
-          if (pendingLocalFileObj) return await runMethodB_WhisperBrowser(true);
-        }
+      const apiKey = getLiveGeminiApiKey();
+      if (!apiKey) {
+        showImportError('<strong>Phương án A cần Gemini API Key:</strong> Bạn chưa nhập khóa (khóa mất sau khi tải lại trang).');
         return false;
       }
 
@@ -4486,7 +4582,11 @@
           allCues.push(...batchCues);
         }
 
-        if (!allCues.length) throw new Error('EMPTY_CUES');
+        if (!allCues.length) {
+          const emptyErr = new Error('EMPTY_CUES');
+          emptyErr.geminiMeta = { model: GEMINI_CLIENT_MODEL, kind: 'invalid_json', httpStatus: 200, rawMessage: 'Danh sách câu trích xuất từ JSON rỗng.' };
+          throw emptyErr;
+        }
         editableCues = allCues;
         setPipelineProgress(true, 100, `Phương án A hoàn tất: đã tạo ${editableCues.length} câu!`);
         showToast(`Phương án A thành công (${editableCues.length} câu)!`);
@@ -4494,7 +4594,7 @@
         return true;
       } catch (err) {
         setPipelineProgress(false);
-        showImportError('<strong>Phương án A không thực hiện được:</strong> Mạng sandbox chặn gọi trực tiếp hoặc YouTube từ chối truy cập video này.<br><em>Đã tự chuyển gợi ý sang Phương án B (Whisper trên trình duyệt):</em> 1) Tải video/audio về máy và chọn ở tab bên cạnh; 2) Hoặc dán bản chép lời ở <strong>Phương án D</strong>.');
+        showImportError(formatGeminiErrorHtml('Phương án A (Gemini YouTube)', err));
         if (autoCascade) {
           switchStep1Tab('C');
           if (pendingLocalFileObj) return await runMethodB_WhisperBrowser(true);
@@ -4607,9 +4707,9 @@
         showImportError('<strong>Chưa có tệp Video/Audio cục bộ:</strong> Vui lòng chọn tệp ở Tab Phương án B/C trước.');
         return false;
       }
-      if (!sessionGeminiApiKey) {
-        showImportError('<strong>Phương án C cần Gemini API Key:</strong> Bạn chưa nhập Gemini API Key.<br><em>Cách khắc phục:</em> 1) Nhập Gemini API Key vào ô phía trên; 2) Hoặc chuyển sang <strong>Phương án D</strong> để dán văn bản/SRT thủ công.');
-        if (autoCascade) switchStep1Tab('B');
+      const apiKey = getLiveGeminiApiKey();
+      if (!apiKey) {
+        showImportError('<strong>Phương án C cần Gemini API Key:</strong> Bạn chưa nhập khóa (khóa mất sau khi tải lại trang).');
         return false;
       }
 
@@ -4635,7 +4735,11 @@
           allCues.push(...chunkCues);
         }
 
-        if (!allCues.length) throw new Error('EMPTY_WAV_CUES');
+        if (!allCues.length) {
+          const emptyErr = new Error('EMPTY_WAV_CUES');
+          emptyErr.geminiMeta = { model: GEMINI_CLIENT_MODEL, kind: 'invalid_json', httpStatus: 200, rawMessage: 'Danh sách câu trích xuất từ JSON rỗng.' };
+          throw emptyErr;
+        }
         editableCues = allCues;
         setPipelineProgress(true, 100, `Phương án C hoàn tất: đã tạo ${editableCues.length} câu!`);
         showToast(`Phương án C thành công (${editableCues.length} câu)!`);
@@ -4643,7 +4747,7 @@
         return true;
       } catch (err) {
         setPipelineProgress(false);
-        showImportError('<strong>Phương án C không kết nối được Gemini API:</strong> Có thể do thiếu API Key hợp lệ hoặc mạng sandbox chặn kết nối.<br><em>Đã chuyển sang Phương án D:</em> 1) Dán phụ đề `.SRT`/`.VTT` hoặc văn bản tiếng Trung thô; 2) Hoặc dùng tính năng Mic ghi Script.');
+        showImportError(formatGeminiErrorHtml('Phương án C (Gemini Audio WAV)', err));
         if (autoCascade) switchStep1Tab('B');
         return false;
       }
