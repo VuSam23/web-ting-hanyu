@@ -1371,9 +1371,12 @@
 
           <!-- Pipeline Progress Bar -->
           <div id="pipeline-progress-box" class="hidden p-3 rounded-xl bg-indigo-50 border border-indigo-200 space-y-1.5 text-xs">
-            <div class="flex justify-between font-semibold text-indigo-900">
-              <span id="pipeline-progress-msg">Đang xử lý...</span>
-              <span id="pipeline-progress-pct" class="font-mono">0%</span>
+            <div class="flex items-center justify-between gap-2 font-semibold text-indigo-900">
+              <span id="pipeline-progress-msg" class="flex-1 min-w-0">Đang xử lý...</span>
+              <div class="flex items-center gap-2 shrink-0">
+                <span id="pipeline-progress-pct" class="font-mono">0%</span>
+                <button type="button" id="btn-stop-gemini" onclick="stopGeminiAndSwitchToD()" class="hidden px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold">Dừng & Chuyển Phương án D</button>
+              </div>
             </div>
             <div class="w-full h-2 bg-indigo-100 rounded-full overflow-hidden">
               <div id="pipeline-progress-bar" class="h-full bg-indigo-600 transition-all duration-200" style="width: 0%"></div>
@@ -1406,7 +1409,7 @@
               </label>
               <label class="flex items-center gap-1.5">
                 Thời lượng ước tính (phút, nếu >5p để chia lô):
-                <input id="yt-est-minutes" type="number" min="1" max="120" value="5" class="w-16 px-2 py-1 border border-gray-300 rounded-lg text-xs">
+                <input id="yt-est-minutes" type="number" min="1" max="120" value="3" class="w-16 px-2 py-1 border border-gray-300 rounded-lg text-xs">
               </label>
             </div>
 
@@ -4203,10 +4206,16 @@
       return text.split('').map(ch => map[ch] || ch).join('');
     }
 
-    function setPipelineProgress(show, pct = 0, msg = '') {
+    function setPipelineProgress(show, pct = 0, msg = '', showStopBtn = false) {
       const box = document.getElementById('pipeline-progress-box');
-      if (!show) { box.classList.add('hidden'); return; }
+      const stopBtn = document.getElementById('btn-stop-gemini');
+      if (!show) {
+        box.classList.add('hidden');
+        if (stopBtn) stopBtn.classList.add('hidden');
+        return;
+      }
       box.classList.remove('hidden');
+      if (stopBtn) stopBtn.classList.toggle('hidden', !showStopBtn);
       document.getElementById('pipeline-progress-bar').style.width = `${Math.min(100, Math.max(0, pct))}%`;
       document.getElementById('pipeline-progress-pct').textContent = `${Math.round(pct)}%`;
       document.getElementById('pipeline-progress-msg').textContent = msg;
@@ -4395,8 +4404,42 @@
       return decodedFloat32Audio;
     }
 
-    const GEMINI_CLIENT_MODEL = 'gemini-3.8-flash';
-    const GEMINI_FALLBACK_MODEL = 'gemini-3.5-flash-lite';
+    const GEMINI_CLIENT_MODEL = 'gemini-3.5-flash-lite';
+    const GEMINI_FALLBACK_MODEL = 'gemini-3.8-flash';
+    const GEMINI_TIMEOUT_SEC = 45;
+    let activeGeminiAbortController = null;
+    let geminiUserAborted = false;
+    let geminiProgressInterval = null;
+
+    function startGeminiLiveTimer(baseLabel) {
+      stopGeminiLiveTimer();
+      let elapsed = 0;
+      setPipelineProgress(true, 15, `${baseLabel} • Đã chạy 0s / tối đa ${GEMINI_TIMEOUT_SEC}s...`, true);
+      geminiProgressInterval = setInterval(() => {
+        elapsed += 1;
+        const pct = Math.min(85, 15 + (elapsed / GEMINI_TIMEOUT_SEC) * 70);
+        setPipelineProgress(true, pct, `${baseLabel} • Đã chạy ${elapsed}s / tối đa ${GEMINI_TIMEOUT_SEC}s...`, true);
+      }, 1000);
+    }
+
+    function stopGeminiLiveTimer() {
+      if (geminiProgressInterval) {
+        clearInterval(geminiProgressInterval);
+        geminiProgressInterval = null;
+      }
+    }
+
+    function stopGeminiAndSwitchToD() {
+      geminiUserAborted = true;
+      if (activeGeminiAbortController) {
+        try { activeGeminiAbortController.abort('USER_CANCEL'); } catch (_) {}
+        activeGeminiAbortController = null;
+      }
+      stopGeminiLiveTimer();
+      setPipelineProgress(false);
+      switchStep1Tab('B');
+      showToast('Đã dừng Gemini và chuyển sang Phương án D.');
+    }
 
     function getLiveGeminiApiKey() {
       const inputEl = document.getElementById('wiz-gemini-key');
@@ -4418,6 +4461,8 @@
       let statusLabel = 'Lỗi mạng';
       if (kind === 'invalid_json') {
         statusLabel = 'JSON sai định dạng';
+      } else if (kind === 'timeout') {
+        statusLabel = `Quá thời gian (${GEMINI_TIMEOUT_SEC}s)`;
       } else if (httpStatus > 0) {
         statusLabel = `HTTP ${httpStatus}`;
       }
@@ -4426,7 +4471,9 @@
       const maskedSnippet = maskApiKeys(rawOriginal).slice(0, 200);
 
       let guide = '';
-      if (kind === 'invalid_json') {
+      if (kind === 'timeout') {
+        guide = `Google API phản hồi quá ${GEMINI_TIMEOUT_SEC} giây và đã tự động ngắt — hãy thử lại hoặc chuyển sang Phương án D.`;
+      } else if (kind === 'invalid_json') {
         guide = 'Gemini trả về văn bản không đúng cấu trúc JSON — bấm thử lại hoặc chuyển sang Phương án D.';
       } else if (httpStatus === 400) {
         guide = 'Yêu cầu không hợp lệ hoặc Gemini không hỗ trợ đọc trực tiếp link YouTube/định dạng tệp này — thử tải tệp audio lên (Phương án C) hoặc dán bản chép lời (Phương án D).';
@@ -4436,6 +4483,8 @@
         guide = 'Tên model không tồn tại hoặc không hỗ trợ phương thức này — kiểm tra lại tên model trong code.';
       } else if (httpStatus === 429) {
         guide = 'Hết hạn mức miễn phí (RPM/RPD) của khóa API — đợi 1 phút rồi thử lại hoặc dùng khóa khác.';
+      } else if (httpStatus === 503) {
+        guide = 'Máy chủ Gemini đang quá tải (HTTP 503) kể cả sau khi thử model dự phòng — đợi vài giây thử lại hoặc chuyển sang Phương án D.';
       } else if (httpStatus > 0) {
         guide = `Máy chủ Gemini trả về mã lỗi ${httpStatus} — vui lòng thử lại sau hoặc chuyển sang Phương án D.`;
       } else {
@@ -4498,13 +4547,27 @@
 
       for (const modelName of modelsToTry) {
         const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`;
-        let hitRateLimit = false;
+        let hitFallbackTrigger = false;
         for (let attempt = 0; attempt <= maxRetries; attempt++) {
+          if (geminiUserAborted) {
+            const cancelErr = new Error('USER_CANCELLED');
+            cancelErr.isUserCancelled = true;
+            throw cancelErr;
+          }
+          const ctrl = new AbortController();
+          activeGeminiAbortController = ctrl;
+          let timedOut = false;
+          const tid = setTimeout(() => {
+            timedOut = true;
+            try { ctrl.abort('TIMEOUT'); } catch (_) {}
+          }, GEMINI_TIMEOUT_SEC * 1000);
+
           try {
             const resp = await fetch(url, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ contents: [{ parts: partsPayload }] })
+              body: JSON.stringify({ contents: [{ parts: partsPayload }] }),
+              signal: ctrl.signal
             });
             if (!resp.ok) {
               const errBody = await resp.text();
@@ -4520,10 +4583,10 @@
                 httpStatus: resp.status,
                 rawMessage: errMsg || `HTTP ${resp.status}`
               };
-              if (resp.status === 429) {
+              if (resp.status === 429 || resp.status === 503) {
                 lastErr = httpErr;
-                hitRateLimit = true;
-                break; // Chuyển ngay sang model fallback nếu chạm 429
+                hitFallbackTrigger = true;
+                break; // Chuyển ngay sang model dự phòng khi chạm 429 hoặc 503
               }
               if ([400, 401, 403, 404].includes(resp.status)) {
                 throw httpErr;
@@ -4535,6 +4598,20 @@
             const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
             return text;
           } catch (err) {
+            if (geminiUserAborted) {
+              err.isUserCancelled = true;
+              throw err;
+            }
+            if (timedOut) {
+              const timeoutErr = new Error('GEMINI_TIMEOUT');
+              timeoutErr.geminiMeta = {
+                model: modelName,
+                kind: 'timeout',
+                httpStatus: 0,
+                rawMessage: `Quá thời gian chờ ${GEMINI_TIMEOUT_SEC} giây từ Google API.`
+              };
+              throw timeoutErr;
+            }
             if (!err.geminiMeta) {
               err.geminiMeta = {
                 model: modelName,
@@ -4547,9 +4624,12 @@
             if (err.geminiMeta?.kind === 'http' && [400, 401, 403, 404].includes(err.geminiMeta.httpStatus)) {
               throw err;
             }
+          } finally {
+            clearTimeout(tid);
+            if (activeGeminiAbortController === ctrl) activeGeminiAbortController = null;
           }
         }
-        if (!hitRateLimit) break;
+        if (!hitFallbackTrigger) break;
       }
       throw lastErr || new Error('API_ERROR');
     }
@@ -4558,6 +4638,7 @@
     async function runMethodA_GeminiYouTube(autoCascade = false) {
       clearImportError();
       highlightPipelineTier('A');
+      geminiUserAborted = false;
       const ytUrl = document.getElementById('import-yt-url').value.trim();
       const videoId = extractYouTubeId(ytUrl);
       if (!videoId) {
@@ -4572,7 +4653,7 @@
         return false;
       }
 
-      const estMin = Math.max(1, Number(document.getElementById('yt-est-minutes').value) || 5);
+      const estMin = Math.max(1, Number(document.getElementById('yt-est-minutes').value) || 3);
       const totalSecs = estMin * 60;
       const chunkSecs = 300;
       const numBatches = totalSecs > chunkSecs ? Math.ceil(totalSecs / chunkSecs) : 1;
@@ -4582,7 +4663,7 @@
         for (let b = 0; b < numBatches; b++) {
           const startOff = b * chunkSecs;
           const endOff = Math.min(totalSecs, (b + 1) * chunkSecs);
-          setPipelineProgress(true, ((b + 0.3) / numBatches) * 100, `Phương án A: Gemini đang chép lô ${b + 1}/${numBatches} (${formatTime(startOff)}–${formatTime(endOff)})...`);
+          startGeminiLiveTimer(`Đang chép lô ${b + 1}/${numBatches} (${formatTime(startOff)}–${formatTime(endOff)})`);
 
           const filePart = { file_data: { file_uri: `https://www.youtube.com/watch?v=${videoId}` } };
           if (numBatches > 1) {
@@ -4593,6 +4674,7 @@
           allCues.push(...batchCues);
         }
 
+        stopGeminiLiveTimer();
         if (!allCues.length) {
           const emptyErr = new Error('EMPTY_CUES');
           emptyErr.geminiMeta = { model: GEMINI_CLIENT_MODEL, kind: 'invalid_json', httpStatus: 200, rawMessage: 'Danh sách câu trích xuất từ JSON rỗng.' };
@@ -4604,7 +4686,9 @@
         goToWizardStep(2);
         return true;
       } catch (err) {
+        stopGeminiLiveTimer();
         setPipelineProgress(false);
+        if (err?.isUserCancelled) return false;
         showImportError(formatGeminiErrorHtml('Phương án A (Gemini YouTube)', err));
         if (autoCascade) {
           switchStep1Tab('C');
@@ -4714,6 +4798,7 @@
     async function runMethodC_GeminiWav(autoCascade = false) {
       clearImportError();
       highlightPipelineTier('C');
+      geminiUserAborted = false;
       if (!pendingLocalFileObj) {
         showImportError('<strong>Chưa có tệp Video/Audio cục bộ:</strong> Vui lòng chọn tệp ở Tab Phương án B/C trước.');
         return false;
@@ -4734,7 +4819,7 @@
           const startSample = c * samplesPerChunk;
           const endSample = Math.min(audio16k.length, (c + 1) * samplesPerChunk);
           const offsetSeconds = c * 300;
-          setPipelineProgress(true, ((c + 0.3) / totalChunks) * 100, `Phương án C: Đang gửi đoạn WAV ${c + 1}/${totalChunks} tới Gemini...`);
+          startGeminiLiveTimer(`Phương án C: Đang gửi đoạn WAV ${c + 1}/${totalChunks}`);
 
           const slice = audio16k.subarray(startSample, endSample);
           const wavB64 = encodeWav16kMonoBase64(slice);
@@ -4746,6 +4831,7 @@
           allCues.push(...chunkCues);
         }
 
+        stopGeminiLiveTimer();
         if (!allCues.length) {
           const emptyErr = new Error('EMPTY_WAV_CUES');
           emptyErr.geminiMeta = { model: GEMINI_CLIENT_MODEL, kind: 'invalid_json', httpStatus: 200, rawMessage: 'Danh sách câu trích xuất từ JSON rỗng.' };
@@ -4757,7 +4843,9 @@
         goToWizardStep(2);
         return true;
       } catch (err) {
+        stopGeminiLiveTimer();
         setPipelineProgress(false);
+        if (err?.isUserCancelled) return false;
         showImportError(formatGeminiErrorHtml('Phương án C (Gemini Audio WAV)', err));
         if (autoCascade) switchStep1Tab('B');
         return false;
