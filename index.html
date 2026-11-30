@@ -1382,15 +1382,22 @@
             <button onclick="switchStep1Tab('D')" id="s1-tab-D" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-100 text-gray-700">Bilibili (BV...)</button>
           </div>
 
-          <!-- Tab A: YouTube (Preview decoupled + Error 153 Friendly Handler + Gemini Method A) -->
+          <!-- Tab A: YouTube (Backend FastAPI + Preview decoupled + Error 153 Friendly Handler + Gemini Method A) -->
           <div id="s1-panel-A" class="space-y-3">
             <div class="flex flex-col sm:flex-row gap-2">
               <input id="import-yt-url" type="text" oninput="onYouTubeUrlPreview(this.value)" placeholder="Dán link YouTube (https://www.youtube.com/watch?v=...)" class="flex-1 px-3.5 py-2 border border-gray-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-indigo-500">
+              <button onclick="runBackendFetchCaptions(false)" id="btn-method-backend" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shrink-0 inline-flex items-center gap-1.5">
+                <i data-lucide="server" class="w-3.5 h-3.5"></i> Lấy phụ đề (Backend)
+              </button>
               <button onclick="runMethodA_GeminiYouTube()" id="btn-method-a" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shrink-0">
-                Thử Phương án A (Gemini đọc YouTube)
+                Thử Phương án A (Gemini)
               </button>
             </div>
-            <div class="flex items-center gap-3 text-xs text-gray-600">
+            <div class="flex flex-wrap items-center gap-3 text-xs text-gray-600">
+              <label class="flex items-center gap-1.5">
+                URL Backend (FastAPI):
+                <input id="wiz-backend-url" type="text" value="http://localhost:8000" oninput="saveBackendUrlConfig(this.value)" placeholder="http://localhost:8000" class="w-48 px-2.5 py-1 border border-gray-300 rounded-lg text-xs font-mono outline-none focus:ring-2 focus:ring-emerald-500">
+              </label>
               <label class="flex items-center gap-1.5">
                 Thời lượng ước tính (phút, nếu >5p để chia lô):
                 <input id="yt-est-minutes" type="number" min="1" max="120" value="5" class="w-16 px-2 py-1 border border-gray-300 rounded-lg text-xs">
@@ -2997,7 +3004,7 @@
       return '';
     }
 
-    // ==================== 4 BUILT-IN CHINESE LESSONS (HSK 1 - HSK 4) ====================
+    // ==================== 11 BUILT-IN CHINESE LESSONS (HSK 1 - HSK 6) ====================
     const BUILTIN_LESSONS = [
       {
         id: 'zh-hsk1-daily',
@@ -3093,6 +3100,86 @@
           { start: 10.4, end: 15.6, text: '全球化虽然优化了资源配置，但也带来了新的挑战。', phonetic: 'quán qiú huà suī rán yōu huà le zī yuán pèi zhì , dàn yě dài lái le xīn de tiǎo zhàn .', translation: 'Toàn cầu hóa tuy tối ưu hóa phân bổ nguồn lực, nhưng cũng mang lại những thách thức mới.' },
           { start: 15.6, end: 20.8, text: '培养跨文化沟通能力，对当代青年而言至关重要。', phonetic: 'péi yǎng kuà wén huà gōu tōng néng lì , duì dāng dài qīng nián ér yán zhì guān zhòng yào .', translation: 'Trau dồi năng lực giao tiếp liên văn hóa vô cùng quan trọng đối với thế hệ trẻ ngày nay.' },
           { start: 20.8, end: 26.0, text: '让我们以敏锐的洞察力迎接未来的每一次机遇。', phonetic: 'ràng wǒ men yǐ mǐn ruì de dòng chá lì yíng jiē wèi lái de měi yí cì jī yù .', translation: 'Hãy cùng đón nhận mọi cơ hội trong tương lai bằng khả năng quan sát sắc bén.' }
+        ]
+      },
+      {
+        id: 'zh-hsk1-greeting',
+        lang: 'zh',
+        level: 'HSK 1',
+        sourceType: 'youtube',
+        title: 'HSK 1 • Chào hỏi & Giới thiệu bản thân',
+        youtubeId: '9bZkp7q19f0',
+        duration: 22,
+        cues: [
+          { start: 0.0, end: 4.2, text: '早上好！你是新来的同学吗？', phonetic: 'zǎo shang hǎo ! nǐ shì xīn lái de tóng xué ma ?', translation: 'Chào buổi sáng! Bạn là học sinh mới đến phải không?' },
+          { start: 4.2, end: 8.6, text: '是的，我叫阿明，来自越南河内。', phonetic: 'shì de , wǒ jiào ā míng , lái zì yuè nán hé nèi .', translation: 'Đúng vậy, tôi tên là A Minh, đến từ Hà Nội, Việt Nam.' },
+          { start: 8.6, end: 13.0, text: '很高兴认识你！我住在这里附近。', phonetic: 'hěn gāo xìng rèn shi nǐ ! wǒ zhù zài zhè lǐ fù jìn .', translation: 'Rất vui được làm quen với bạn! Tôi sống ở gần đây.' },
+          { start: 13.0, end: 17.5, text: '请问，你的电话号码是多少？', phonetic: 'qǐng wèn , nǐ de diàn huà hào mǎ shì duō shao ?', translation: 'Xin hỏi, số điện thoại của bạn là bao nhiêu?' },
+          { start: 17.5, end: 22.0, text: '我们加个微信吧，有空常联系！', phonetic: 'wǒ men jiā ge wēi xìn ba , yǒu kòng cháng lián xì !', translation: 'Chúng ta kết bạn WeChat nhé, rảnh thì thường xuyên liên lạc!' }
+        ]
+      },
+      {
+        id: 'zh-hsk2-coffee-order',
+        lang: 'zh',
+        level: 'HSK 2',
+        sourceType: 'youtube',
+        title: 'HSK 2 • Gọi món & Thanh toán ở quán cà phê',
+        youtubeId: 'arj7oStGLkU',
+        duration: 24,
+        cues: [
+          { start: 0.0, end: 4.8, text: '你好，我要一杯冰美式，少冰不加糖。', phonetic: 'nǐ hǎo , wǒ yào yì bēi bīng měi shì , shǎo bīng bù jiā táng .', translation: 'Chào bạn, cho tôi một ly Americano đá, ít đá không đường.' },
+          { start: 4.8, end: 9.6, text: '好的，请问在这里喝还是带走？', phonetic: 'hǎo de , qǐng wèn zài zhè lǐ hē hái shi dài zǒu ?', translation: 'Vâng, xin hỏi bạn uống tại quán hay mang đi ạ?' },
+          { start: 9.6, end: 14.4, text: '我在这里喝，顺便用一下电脑。', phonetic: 'wǒ zài zhè lǐ hē , shùn biàn yòng yí xià diàn nǎo .', translation: 'Tôi uống ở đây, tiện thể dùng máy tính một chút.' },
+          { start: 14.4, end: 19.2, text: '没问题，无线网络密码写在小票上。', phonetic: 'méi wèn tí , wú xiàn wǎng luò mì mǎ xiě zài xiǎo piào shang .', translation: 'Không vấn đề gì, mật khẩu Wi-Fi có ghi trên hóa đơn ạ.' },
+          { start: 19.2, end: 24.0, text: '一共二十五块，我可以扫码付款吗？', phonetic: 'yí gòng èr shí wǔ kuài , wǒ kě yǐ sǎo mǎ fù kuǎn ma ?', translation: 'Tổng cộng 25 tệ, tôi có thể quét mã thanh toán không?' }
+        ]
+      },
+      {
+        id: 'zh-hsk2-directions',
+        lang: 'zh',
+        level: 'HSK 2',
+        sourceType: 'youtube',
+        title: 'HSK 2 • Hỏi đường & Đi tàu điện ngầm',
+        youtubeId: '5MgBikgcWnY',
+        duration: 24,
+        cues: [
+          { start: 0.0, end: 4.8, text: '打扰一下，请问最近的地铁站怎么走？', phonetic: 'dǎ rǎo yí xià , qǐng wèn zuì jìn de dì tiě zhàn zěn me zǒu ?', translation: 'Xin lỗi làm phiền một chút, cho hỏi ga tàu điện ngầm gần nhất đi thế nào ạ?' },
+          { start: 4.8, end: 9.6, text: '你一直往前走，到红绿灯路口往右拐。', phonetic: 'nǐ yì zhí wǎng qián zǒu , dào hóng lǜ dēng lù kǒu wǎng yòu guǎi .', translation: 'Bạn cứ đi thẳng về phía trước, đến ngã tư đèn đỏ thì rẽ phải.' },
+          { start: 9.6, end: 14.4, text: '右边有一家便利店，地铁口就在旁边。', phonetic: 'yòu bian yǒu yì jiā biàn lì diàn , dì tiě kǒu jiù zài páng biān .', translation: 'Bên phải có một cửa hàng tiện lợi, cửa ga tàu ở ngay bên cạnh.' },
+          { start: 14.4, end: 19.2, text: '走路过去大概要五分钟，非常近。', phonetic: 'zǒu lù guò qù dà gài yào wǔ fēn zhōng , fēi cháng jìn .', translation: 'Đi bộ qua đó mất khoảng 5 phút, rất gần thôi.' },
+          { start: 19.2, end: 24.0, text: '太谢谢您了！祝您今天过得愉快！', phonetic: 'tài xiè xie nín le ! zhù nín jīn tiān guò de yú kuài !', translation: 'Cảm ơn bác rất nhiều! Chúc bác hôm nay một ngày vui vẻ!' }
+        ]
+      },
+      {
+        id: 'zh-hsk3-shopping',
+        lang: 'zh',
+        level: 'HSK 3',
+        sourceType: 'youtube',
+        title: 'HSK 3 • Mua sắm quần áo & Đổi trả',
+        youtubeId: 'dQw4w9WgXcQ',
+        duration: 25,
+        cues: [
+          { start: 0.0, end: 5.0, text: '这件白色衬衫很好看，我可以试穿一下吗？', phonetic: 'zhè jiàn bái sè chèn shān hěn hǎo kàn , wǒ kě yǐ shì chuān yí xià ma ?', translation: 'Chiếc áo sơ mi trắng này rất đẹp, tôi có thể mặc thử một chút không?' },
+          { start: 5.0, end: 10.0, text: '当然可以，试衣间在左边的角落里。', phonetic: 'dāng rán kě yǐ , shì yī jiān zài zuǒ bian de jiǎo luò lǐ .', translation: 'Tất nhiên được ạ, phòng thử đồ ở góc bên trái.' },
+          { start: 10.0, end: 15.0, text: '这件中号稍微有点紧，有没有大一号的？', phonetic: 'zhè jiàn zhōng hào shāo wēi yǒu diǎn jǐn , yǒu méi yǒu dà yí hào de ?', translation: 'Cỡ M này hơi chật một chút, có cỡ lớn hơn một số không?' },
+          { start: 15.0, end: 20.0, text: '今天会员打八折，比平时划算多了。', phonetic: 'jīn tiān huì yuán dǎ bā zhé , bǐ píng shí huá suàn duō le .', translation: 'Hôm nay hội viên được giảm 20%, hời hơn ngày thường nhiều.' },
+          { start: 20.0, end: 25.0, text: '如果大小不合适，七天以内可以免费退换。', phonetic: 'rú guǒ dà xiǎo bù hé shì , qī tiān yǐ nèi kě yǐ miǎn fèi tuì huàn .', translation: 'Nếu kích cỡ không vừa, trong vòng 7 ngày có thể đổi trả miễn phí.' }
+        ]
+      },
+      {
+        id: 'zh-hsk3-weekend',
+        lang: 'zh',
+        level: 'HSK 3',
+        sourceType: 'youtube',
+        title: 'HSK 3 • Lên kế hoạch đi chơi cuối tuần',
+        youtubeId: '9bZkp7q19f0',
+        duration: 25,
+        cues: [
+          { start: 0.0, end: 5.0, text: '天气预报说这个周六晴天，温度很舒服。', phonetic: 'tiān qì yù bào shuō zhè ge zhōu liù qíng tiān , wēn dù hěn shū fu .', translation: 'Dự báo thời tiết nói thứ Bảy này trời nắng, nhiệt độ rất dễ chịu.' },
+          { start: 5.0, end: 10.0, text: '你有什么安排？要不要一起去公园爬山？', phonetic: 'nǐ yǒu shén me ān pái ? yào bu yào yì qǐ qù gōng yuán pá shān ?', translation: 'Bạn có kế hoạch gì chưa? Có muốn cùng đi công viên leo núi không?' },
+          { start: 10.0, end: 15.0, text: '好主意！不过我周六上午得先整理房间。', phonetic: 'hǎo zhǔ yi ! bú guò wǒ zhōu liù shàng wǔ děi xiān zhěng lǐ fáng jiān .', translation: 'Ý hay đấy! Nhưng sáng thứ Bảy tôi phải dọn dẹp phòng trước đã.' },
+          { start: 15.0, end: 20.0, text: '那我们下午两点在公园南门集合，怎么样？', phonetic: 'nà wǒ men xià wǔ liǎng diǎn zài gōng yuán nán mén jí hé , zěn me yàng ?', translation: 'Vậy chúng ta tập trung lúc 2 giờ chiều ở cổng nam công viên, thế nào?' },
+          { start: 20.0, end: 25.0, text: '行，晚上顺便找一家川菜馆吃晚饭吧！', phonetic: 'xíng , wǎn shang shùn biàn zhǎo yì jiā chuān cài guǎn chī wǎn fàn ba !', translation: 'Được, buổi tối tiện thể tìm một quán đồ Tứ Xuyên ăn tối luôn nhé!' }
         ]
       }
     ];
@@ -4079,6 +4166,8 @@
       clearImportError();
       setPipelineProgress(false);
       wizardStep = 1;
+      const backendInput = document.getElementById('wiz-backend-url');
+      if (backendInput) backendInput.value = getBackendUrl();
       document.getElementById('import-srt-modal').classList.remove('hidden');
       switchStep1Tab('A');
       goToWizardStep(1);
@@ -4498,11 +4587,105 @@
       }
     }
 
-    // --- Run Full Sequential Cascade A -> B -> C -> D ---
+    const STORAGE_BACKEND_URL = 'hanflow_backend_url';
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, ch => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[ch]));
+    }
+
+    function getBackendUrl() {
+      const inputVal = document.getElementById('wiz-backend-url')?.value?.trim();
+      const raw = inputVal || safeStorageGet(STORAGE_BACKEND_URL, 'http://localhost:8000') || 'http://localhost:8000';
+      return raw.replace(/\/+$/, '');
+    }
+
+    function saveBackendUrlConfig(val) {
+      const clean = (val || '').trim().replace(/\/+$/, '') || 'http://localhost:8000';
+      safeStorageSet(STORAGE_BACKEND_URL, clean);
+    }
+
+    async function runBackendFetchCaptions(autoCascade = false) {
+      clearImportError();
+      const ytUrl = document.getElementById('import-yt-url').value.trim();
+      const videoId = extractYouTubeId(ytUrl);
+      if (!videoId) {
+        if (!autoCascade) {
+          showImportError('<strong>Link YouTube chưa hợp lệ:</strong> Vui lòng dán link YouTube chuẩn trước khi gọi Backend.');
+        }
+        return false;
+      }
+
+      const backendUrl = getBackendUrl();
+      setPipelineProgress(true, 15, `Đang kết nối Backend (${backendUrl})...`);
+
+      // Ping nhanh /health để fallback mượt mà nếu backend chưa bật
+      try {
+        const ctrl = new AbortController();
+        const tid = setTimeout(() => ctrl.abort(), 2500);
+        const ping = await fetch(`${backendUrl}/health`, { method: 'GET', signal: ctrl.signal });
+        clearTimeout(tid);
+        if (!ping.ok) throw new Error('BACKEND_UNHEALTHY');
+      } catch (_) {
+        setPipelineProgress(false);
+        if (!autoCascade) {
+          showImportError(`<strong>Không kết nối được Backend tại <code>${escapeHtml(backendUrl)}</code>:</strong> Có thể máy chủ FastAPI chưa chạy.<br><em>Cách khắc phục:</em> 1) Chạy <code>uvicorn main:app --host 0.0.0.0 --port 8000</code> trong thư mục <code>backend/</code>; 2) Hoặc bấm <strong>"Chạy tự động A → B → C → D"</strong> để dùng các phương án trên trình duyệt.`);
+        }
+        return false;
+      }
+
+      try {
+        setPipelineProgress(true, 45, 'Backend đang bóc phụ đề CC tiếng Trung (hoặc chép lời Whisper)...');
+        const resp = await fetch(`${backendUrl}/api/fetch-captions`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ youtube_url: ytUrl, use_whisper_fallback: true })
+        });
+        if (!resp.ok) {
+          const errJson = await resp.json().catch(() => ({}));
+          throw new Error(errJson.detail || `HTTP_${resp.status}`);
+        }
+        const data = await resp.json();
+        const rawCues = Array.isArray(data?.cues) ? data.cues : [];
+        if (!rawCues.length) throw new Error('Backend không trích xuất được câu phụ đề nào.');
+
+        editableCues = rawCues
+          .filter(c => c && typeof c.text === 'string' && c.text.trim())
+          .map(c => {
+            const text = c.text.trim();
+            return {
+              start: Number(c.start) || 0,
+              end: Math.max((Number(c.start) || 0) + 1.0, Number(c.end) || (Number(c.start) || 0) + 3.0),
+              text,
+              phonetic: getChinesePinyin(text),
+              translation: '',
+              status: 'draft'
+            };
+          });
+
+        if (!editableCues.length) throw new Error('Danh sách phụ đề rỗng.');
+        const srcLabel = data.source === 'youtube_cc' ? 'YouTube CC' : 'Faster-Whisper';
+        setPipelineProgress(true, 100, `Backend (${srcLabel}) hoàn tất: đã tạo ${editableCues.length} câu!`);
+        showToast(`Lấy phụ đề thành công qua Backend (${srcLabel}, ${editableCues.length} câu)!`);
+        goToWizardStep(2);
+        return true;
+      } catch (err) {
+        setPipelineProgress(false);
+        if (!autoCascade) {
+          showImportError(`<strong>Backend xử lý thất bại:</strong> ${escapeHtml(err.message || 'Lỗi không xác định')}.<br><em>Gợi ý:</em> Thử lại hoặc dùng phương án A / B / D trên trình duyệt.`);
+        }
+        return false;
+      }
+    }
+
+    // --- Run Full Sequential Cascade (Backend -> A -> B -> C -> D) ---
     async function runAutoPipelineABCD() {
       clearImportError();
       const ytUrl = document.getElementById('import-yt-url').value.trim();
       if (ytUrl && extractYouTubeId(ytUrl)) {
+        const okBackend = await runBackendFetchCaptions(true);
+        if (okBackend) return;
         const okA = await runMethodA_GeminiYouTube(true);
         if (okA) return;
       }
@@ -4512,7 +4695,7 @@
       }
       highlightPipelineTier('D');
       switchStep1Tab('B');
-      showImportError('<strong>Các phương án tự động A/B/C chưa thực hiện được trong môi trường hiện tại.</strong><br><em>Khắc phục nhanh (Phương án D - 100% thành công):</em> 1) Mở video YouTube → bấm <em>"Hiện bản chép lời"</em> rồi dán vào ô bên dưới; 2) Hoặc tải file <code>.SRT/.TXT</code> từ máy tính.');
+      showImportError('<strong>Các phương án tự động (Backend & A/B/C) chưa thực hiện được trong môi trường hiện tại.</strong><br><em>Khắc phục nhanh (Phương án D - 100% thành công):</em> 1) Mở video YouTube → bấm <em>"Hiện bản chép lời"</em> rồi dán vào ô bên dưới; 2) Hoặc tải file <code>.SRT/.TXT</code> từ máy tính.');
     }
 
     function fillSampleYouTubeTranscript() {
