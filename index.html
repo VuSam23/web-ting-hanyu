@@ -3078,182 +3078,40 @@
       return (res.translations && res.translations[0]) || '';
     }
 
-    // ==================== 11 BUILT-IN CHINESE LESSONS (HSK 1 - HSK 6) ====================
+    // ==================== 2 BUILT-IN SELF-AUTHORED SAMPLE LESSONS (LAB) ====================
     const BUILTIN_LESSONS = [
       {
         id: 'zh-hsk1-daily',
         lang: 'zh',
         level: 'HSK 1',
+        stage: 1,
         sourceType: 'youtube',
-        title: 'HSK 1 • Làm quen & Hỏi thăm hàng ngày',
-        youtubeId: '9bZkp7q19f0',
+        title: 'HSK 1 • Mẫu: Làm quen & Hỏi thăm',
+        youtubeId: 'M7lc1UVf-VE',
         duration: 22,
         cues: [
           { start: 0.0, end: 4.2, text: '你好！请问你叫什么名字？', phonetic: 'nǐ hǎo ! qǐng wèn nǐ jiào shén me míng zi ?', translation: 'Xin chào! Xin hỏi bạn tên là gì?' },
           { start: 4.2, end: 8.5, text: '我叫小美，我很喜欢学习中文。', phonetic: 'wǒ jiào xiǎo měi , wǒ hěn xǐ huan xué xí zhōng wén .', translation: 'Tôi tên là Tiểu Mỹ, tôi rất thích học tiếng Trung.' },
           { start: 8.5, end: 13.0, text: '今天下午我想去图书馆看书。', phonetic: 'jīn tiān xià wǔ wǒ xiǎng qù tú shū guǎn kàn shū .', translation: 'Chiều nay tôi muốn đến thư viện đọc sách.' },
-          { start: 13.0, end: 17.5, text: '没关系，我们一起去吧！', phonetic: 'méi guān xi , wǒ men yì qǐ qù ba !', translation: 'Không sao đâu, chúng ta cùng đi nhé!' },
+          { start: 13.0, end: 17.5, text: '没关系，我们一起去吧！', phonetic: 'méi guān xi , wǒ men yī qǐ qù ba !', translation: 'Không sao đâu, chúng ta cùng đi nhé!' },
           { start: 17.5, end: 22.0, text: '谢谢你，明天见！', phonetic: 'xiè xie nǐ , míng tiān jiàn !', translation: 'Cảm ơn bạn, hẹn gặp lại ngày mai!' }
-        ]
-      },
-      {
-        id: 'zh-hsk2-cafe',
-        lang: 'zh',
-        level: 'HSK 2',
-        sourceType: 'youtube',
-        title: 'HSK 2 • Gọi đồ uống & Hỏi đường',
-        youtubeId: 'arj7oStGLkU',
-        duration: 24,
-        cues: [
-          { start: 0.0, end: 4.8, text: '服务员，请问这杯咖啡多少钱？', phonetic: 'fú wù yuán , qǐng wèn zhè bēi kā fēi duō shao qián ?', translation: 'Phục vụ ơi, xin hỏi ly cà phê này bao nhiêu tiền?' },
-          { start: 4.8, end: 9.6, text: '我每天坐地铁去公司，大概二十分钟。', phonetic: 'wǒ měi tiān zuò dì tiě qù gōng sī , dà gài èr shí fēn zhōng .', translation: 'Mỗi ngày tôi đi tàu điện ngầm đến công ty, mất khoảng 20 phút.' },
-          { start: 9.6, end: 14.4, text: '这个咖啡馆的环境怎么样？非常安静。', phonetic: 'zhè ge kā fēi guǎn de huán jìng zěn me yàng ? fēi cháng ān jìng .', translation: 'Không gian quán cà phê này thế nào? Vô cùng yên tĩnh.' },
-          { start: 14.4, end: 19.2, text: '周末我常在这里准备汉语考试。', phonetic: 'zhōu mò wǒ cháng zài zhè lǐ zhǔn bèi hàn yǔ kǎo shì .', translation: 'Cuối tuần tôi thường ở đây chuẩn bị cho kỳ thi tiếng Hán.' },
-          { start: 19.2, end: 24.0, text: '因为环境好，所以学习效率很高。', phonetic: 'yīn wèi huán jìng hǎo , suǒ yǐ xué xí xiào lǜ hěn gāo .', translation: 'Bởi vì môi trường tốt, nên hiệu suất học tập rất cao.' }
         ]
       },
       {
         id: 'zh-hsk3-habits',
         lang: 'zh',
         level: 'HSK 3',
-        sourceType: 'youtube',
-        title: 'HSK 3 • Bí quyết luyện nghe nói tiếng Trung',
-        youtubeId: '5MgBikgcWnY',
+        stage: 2,
+        sourceType: 'fallback',
+        title: 'HSK 3 • Mẫu: Luyện nghe mỗi ngày (TTS)',
+        youtubeId: '',
         duration: 25,
         cues: [
-          { start: 0.0, end: 5.0, text: '每天坚持练习二十分钟，你的听力一定会提高。', phonetic: 'měi tiān jiān chí liàn xí èr shí fēn zhōng , nǐ de tīng lì yí dìng huì tí gāo .', translation: 'Mỗi ngày kiên trì luyện tập 20 phút, kỹ năng nghe của bạn nhất định sẽ tiến bộ.' },
+          { start: 0.0, end: 5.0, text: '每天坚持练习二十分钟，你的听力一定会提高。', phonetic: 'měi tiān jiān chí liàn xí èr shí fēn zhōng , nǐ de tīng lì yī dìng huì tí gāo .', translation: 'Mỗi ngày kiên trì luyện tập 20 phút, kỹ năng nghe của bạn nhất định sẽ tiến bộ.' },
           { start: 5.0, end: 10.0, text: '在真实的语境中学习生词，效率会高很多。', phonetic: 'zài zhēn shí de yǔ jìng zhōng xué xí shēng cí , xiào lǜ huì gāo hěn duō .', translation: 'Học từ mới trong ngữ cảnh thực tế thì hiệu suất sẽ cao hơn nhiều.' },
-          { start: 10.0, end: 15.0, text: '不要害怕犯错，多听多说才能进步。', phonetic: 'bú yào hài pà fàn cuò , duō tīng duō shuō cái néng jìn bù .', translation: 'Đừng sợ mắc lỗi, nghe nhiều nói nhiều mới có thể tiến bộ.' },
+          { start: 10.0, end: 15.0, text: '不要害怕犯错，多听多说才能进步。', phonetic: 'bù yào hài pà fàn cuò , duō tīng duō shuō cái néng jìn bù .', translation: 'Đừng sợ mắc lỗi, nghe nhiều nói nhiều mới có thể tiến bộ.' },
           { start: 15.0, end: 20.0, text: '只要认真听，很快就能听懂。', phonetic: 'zhǐ yào rèn zhēn tīng , hěn kuài jiù néng tīng dǒng .', translation: 'Chỉ cần chăm chú nghe, rất nhanh sẽ nghe hiểu được.' },
-          { start: 20.0, end: 25.0, text: '现在就跟着视频一起大声朗读吧！', phonetic: 'xiàn zài jiù gēn zhe shì pín yì qǐ dà shēng lǎng dú ba !', translation: 'Bây giờ hãy cùng đọc to theo video nhé!' }
-        ]
-      },
-      {
-        id: 'zh-hsk4-workplace',
-        lang: 'zh',
-        level: 'HSK 4',
-        sourceType: 'youtube',
-        title: 'HSK 4 • Giao tiếp công sở & Thuyết trình',
-        youtubeId: 'dQw4w9WgXcQ',
-        duration: 25,
-        cues: [
-          { start: 0.0, end: 5.0, text: '职场沟通最重要的是表达清晰、礼貌得体。', phonetic: 'zhí chǎng gōu tōng zuì zhòng yào de shì biǎo dá qīng xī , lǐ mào dé tǐ .', translation: 'Điều quan trọng nhất trong giao tiếp công sở là diễn đạt rõ ràng, lịch sự đúng mực.' },
-          { start: 5.0, end: 10.0, text: '他的中文说得非常流利，大家都听得很清楚。', phonetic: 'tā de zhōng wén shuō de fēi cháng liú lì , dà jiā dōu tīng de hěn qīng chu .', translation: 'Tiếng Trung của anh ấy nói rất lưu loát, mọi người đều nghe rất rõ.' },
-          { start: 10.0, end: 15.0, text: '每天早上在办公室开会前，我们要准备好资料。', phonetic: 'měi tiān zǎo shang zài bàn gōng shì kāi huì qián , wǒ men yào zhǔn bèi hǎo zī liào .', translation: 'Mỗi sáng trước khi họp ở văn phòng, chúng ta cần chuẩn bị xong tài liệu.' },
-          { start: 15.0, end: 20.0, text: '不管遇到什么困难，我们都应该坚持下去。', phonetic: 'bù guǎn yù dào shén me kùn nan , wǒ men dōu yīng gāi jiān chí xià qù .', translation: 'Bất kể gặp khó khăn gì, chúng ta đều nên kiên trì tiếp tục.' },
-          { start: 20.0, end: 25.0, text: '通过团队合作，我们的工作效率提高了很多。', phonetic: 'tōng guò tuán duì hé zuò , wǒ men de gōng zuò xiào lǜ tí gāo le hěn duō .', translation: 'Thông qua làm việc nhóm, hiệu suất công việc của chúng tôi đã tăng lên rất nhiều.' }
-        ]
-      },
-      {
-        id: 'zh-hsk5-culture',
-        lang: 'zh',
-        level: 'HSK 5',
-        sourceType: 'youtube',
-        title: 'HSK 5 • Văn hóa trà đạo & Nhịp sống hiện đại',
-        youtubeId: '9bZkp7q19f0',
-        duration: 25,
-        cues: [
-          { start: 0.0, end: 5.0, text: '随着互联网的发展，现代人的生活方式发生了巨大变化。', phonetic: 'suí zhe hù lián wǎng de fā zhǎn , xiàn dài rén de shēng huó fāng shì fā shēng le jù dà biàn huà .', translation: 'Cùng với sự phát triển của Internet, lối sống của người hiện đại đã có sự thay đổi to lớn.' },
-          { start: 5.0, end: 10.0, text: '尽管节奏很快，人们依然非常重视传统文化。', phonetic: 'jǐn guǎn jié zòu hěn kuài , rén men yī rán fēi cháng zhòng shì chuán tǒng wén huà .', translation: 'Mặc dù nhịp sống rất nhanh, mọi người vẫn rất coi trọng văn hóa truyền thống.' },
-          { start: 10.0, end: 15.0, text: '周末和朋友一起去茶馆喝茶聊天，是一种很好的放松。', phonetic: 'zhōu mò hé péng you yì qǐ qù chá guǎn hē chá liáo tiān , shì yì zhǒng hěn hǎo de fàng sōng .', translation: 'Cuối tuần cùng bạn bè đến trà quán uống trà trò chuyện là một cách thư giãn tuyệt vời.' },
-          { start: 15.0, end: 20.0, text: '只有深入了解当地文化，语言表达才会更加地道。', phonetic: 'zhǐ yǒu shēn rù liǎo jiě dāng dì wén huà , yǔ yán biǎo dá cái huì gèng jiā dì dao .', translation: 'Chỉ khi hiểu sâu văn hóa bản địa, cách diễn đạt ngôn ngữ mới tự nhiên như người bản xứ.' },
-          { start: 20.0, end: 25.0, text: '希望你能坚持阅读中文新闻，不断积累新词汇。', phonetic: 'xī wàng nǐ néng jiān chí yuè dú zhōng wén xīn wén , bú duàn jī lěi xīn cí huì .', translation: 'Hy vọng bạn có thể kiên trì đọc tin tức tiếng Trung và không ngừng tích lũy từ vựng mới.' }
-        ]
-      },
-      {
-        id: 'zh-hsk6-economy',
-        lang: 'zh',
-        level: 'HSK 6',
-        sourceType: 'youtube',
-        title: 'HSK 6 • Kinh tế số & Xu hướng trí tuệ nhân tạo',
-        youtubeId: 'arj7oStGLkU',
-        duration: 26,
-        cues: [
-          { start: 0.0, end: 5.2, text: '人工智能技术的突破正在深刻改变全球经济发展格局。', phonetic: 'rén gōng zhì néng jì shù de tū pò zhèng zài shēn kè gǎi biàn quán qiú jīng jì fā zhǎn gé jú .', translation: 'Sự đột phá của công nghệ trí tuệ nhân tạo đang thay đổi sâu sắc cục diện phát triển kinh tế toàn cầu.' },
-          { start: 5.2, end: 10.4, text: '在激烈的市场竞争中，企业唯有不断创新才能保持优势。', phonetic: 'zài jī liè de shì chǎng jìng zhēng zhōng , qǐ yè wéi yǒu bú duàn chuàng xīn cái néng bǎo chí yōu shì .', translation: 'Trong cạnh tranh thị trường khốc liệt, doanh nghiệp chỉ có không ngừng đổi mới sáng tạo mới giữ được lợi thế.' },
-          { start: 10.4, end: 15.6, text: '全球化虽然优化了资源配置，但也带来了新的挑战。', phonetic: 'quán qiú huà suī rán yōu huà le zī yuán pèi zhì , dàn yě dài lái le xīn de tiǎo zhàn .', translation: 'Toàn cầu hóa tuy tối ưu hóa phân bổ nguồn lực, nhưng cũng mang lại những thách thức mới.' },
-          { start: 15.6, end: 20.8, text: '培养跨文化沟通能力，对当代青年而言至关重要。', phonetic: 'péi yǎng kuà wén huà gōu tōng néng lì , duì dāng dài qīng nián ér yán zhì guān zhòng yào .', translation: 'Trau dồi năng lực giao tiếp liên văn hóa vô cùng quan trọng đối với thế hệ trẻ ngày nay.' },
-          { start: 20.8, end: 26.0, text: '让我们以敏锐的洞察力迎接未来的每一次机遇。', phonetic: 'ràng wǒ men yǐ mǐn ruì de dòng chá lì yíng jiē wèi lái de měi yí cì jī yù .', translation: 'Hãy cùng đón nhận mọi cơ hội trong tương lai bằng khả năng quan sát sắc bén.' }
-        ]
-      },
-      {
-        id: 'zh-hsk1-greeting',
-        lang: 'zh',
-        level: 'HSK 1',
-        sourceType: 'youtube',
-        title: 'HSK 1 • Chào hỏi & Giới thiệu bản thân',
-        youtubeId: '9bZkp7q19f0',
-        duration: 22,
-        cues: [
-          { start: 0.0, end: 4.2, text: '早上好！你是新来的同学吗？', phonetic: 'zǎo shang hǎo ! nǐ shì xīn lái de tóng xué ma ?', translation: 'Chào buổi sáng! Bạn là học sinh mới đến phải không?' },
-          { start: 4.2, end: 8.6, text: '是的，我叫阿明，来自越南河内。', phonetic: 'shì de , wǒ jiào ā míng , lái zì yuè nán hé nèi .', translation: 'Đúng vậy, tôi tên là A Minh, đến từ Hà Nội, Việt Nam.' },
-          { start: 8.6, end: 13.0, text: '很高兴认识你！我住在这里附近。', phonetic: 'hěn gāo xìng rèn shi nǐ ! wǒ zhù zài zhè lǐ fù jìn .', translation: 'Rất vui được làm quen với bạn! Tôi sống ở gần đây.' },
-          { start: 13.0, end: 17.5, text: '请问，你的电话号码是多少？', phonetic: 'qǐng wèn , nǐ de diàn huà hào mǎ shì duō shao ?', translation: 'Xin hỏi, số điện thoại của bạn là bao nhiêu?' },
-          { start: 17.5, end: 22.0, text: '我们加个微信吧，有空常联系！', phonetic: 'wǒ men jiā ge wēi xìn ba , yǒu kòng cháng lián xì !', translation: 'Chúng ta kết bạn WeChat nhé, rảnh thì thường xuyên liên lạc!' }
-        ]
-      },
-      {
-        id: 'zh-hsk2-coffee-order',
-        lang: 'zh',
-        level: 'HSK 2',
-        sourceType: 'youtube',
-        title: 'HSK 2 • Gọi món & Thanh toán ở quán cà phê',
-        youtubeId: 'arj7oStGLkU',
-        duration: 24,
-        cues: [
-          { start: 0.0, end: 4.8, text: '你好，我要一杯冰美式，少冰不加糖。', phonetic: 'nǐ hǎo , wǒ yào yì bēi bīng měi shì , shǎo bīng bù jiā táng .', translation: 'Chào bạn, cho tôi một ly Americano đá, ít đá không đường.' },
-          { start: 4.8, end: 9.6, text: '好的，请问在这里喝还是带走？', phonetic: 'hǎo de , qǐng wèn zài zhè lǐ hē hái shi dài zǒu ?', translation: 'Vâng, xin hỏi bạn uống tại quán hay mang đi ạ?' },
-          { start: 9.6, end: 14.4, text: '我在这里喝，顺便用一下电脑。', phonetic: 'wǒ zài zhè lǐ hē , shùn biàn yòng yí xià diàn nǎo .', translation: 'Tôi uống ở đây, tiện thể dùng máy tính một chút.' },
-          { start: 14.4, end: 19.2, text: '没问题，无线网络密码写在小票上。', phonetic: 'méi wèn tí , wú xiàn wǎng luò mì mǎ xiě zài xiǎo piào shang .', translation: 'Không vấn đề gì, mật khẩu Wi-Fi có ghi trên hóa đơn ạ.' },
-          { start: 19.2, end: 24.0, text: '一共二十五块，我可以扫码付款吗？', phonetic: 'yí gòng èr shí wǔ kuài , wǒ kě yǐ sǎo mǎ fù kuǎn ma ?', translation: 'Tổng cộng 25 tệ, tôi có thể quét mã thanh toán không?' }
-        ]
-      },
-      {
-        id: 'zh-hsk2-directions',
-        lang: 'zh',
-        level: 'HSK 2',
-        sourceType: 'youtube',
-        title: 'HSK 2 • Hỏi đường & Đi tàu điện ngầm',
-        youtubeId: '5MgBikgcWnY',
-        duration: 24,
-        cues: [
-          { start: 0.0, end: 4.8, text: '打扰一下，请问最近的地铁站怎么走？', phonetic: 'dǎ rǎo yí xià , qǐng wèn zuì jìn de dì tiě zhàn zěn me zǒu ?', translation: 'Xin lỗi làm phiền một chút, cho hỏi ga tàu điện ngầm gần nhất đi thế nào ạ?' },
-          { start: 4.8, end: 9.6, text: '你一直往前走，到红绿灯路口往右拐。', phonetic: 'nǐ yì zhí wǎng qián zǒu , dào hóng lǜ dēng lù kǒu wǎng yòu guǎi .', translation: 'Bạn cứ đi thẳng về phía trước, đến ngã tư đèn đỏ thì rẽ phải.' },
-          { start: 9.6, end: 14.4, text: '右边有一家便利店，地铁口就在旁边。', phonetic: 'yòu bian yǒu yì jiā biàn lì diàn , dì tiě kǒu jiù zài páng biān .', translation: 'Bên phải có một cửa hàng tiện lợi, cửa ga tàu ở ngay bên cạnh.' },
-          { start: 14.4, end: 19.2, text: '走路过去大概要五分钟，非常近。', phonetic: 'zǒu lù guò qù dà gài yào wǔ fēn zhōng , fēi cháng jìn .', translation: 'Đi bộ qua đó mất khoảng 5 phút, rất gần thôi.' },
-          { start: 19.2, end: 24.0, text: '太谢谢您了！祝您今天过得愉快！', phonetic: 'tài xiè xie nín le ! zhù nín jīn tiān guò de yú kuài !', translation: 'Cảm ơn bác rất nhiều! Chúc bác hôm nay một ngày vui vẻ!' }
-        ]
-      },
-      {
-        id: 'zh-hsk3-shopping',
-        lang: 'zh',
-        level: 'HSK 3',
-        sourceType: 'youtube',
-        title: 'HSK 3 • Mua sắm quần áo & Đổi trả',
-        youtubeId: 'dQw4w9WgXcQ',
-        duration: 25,
-        cues: [
-          { start: 0.0, end: 5.0, text: '这件白色衬衫很好看，我可以试穿一下吗？', phonetic: 'zhè jiàn bái sè chèn shān hěn hǎo kàn , wǒ kě yǐ shì chuān yí xià ma ?', translation: 'Chiếc áo sơ mi trắng này rất đẹp, tôi có thể mặc thử một chút không?' },
-          { start: 5.0, end: 10.0, text: '当然可以，试衣间在左边的角落里。', phonetic: 'dāng rán kě yǐ , shì yī jiān zài zuǒ bian de jiǎo luò lǐ .', translation: 'Tất nhiên được ạ, phòng thử đồ ở góc bên trái.' },
-          { start: 10.0, end: 15.0, text: '这件中号稍微有点紧，有没有大一号的？', phonetic: 'zhè jiàn zhōng hào shāo wēi yǒu diǎn jǐn , yǒu méi yǒu dà yí hào de ?', translation: 'Cỡ M này hơi chật một chút, có cỡ lớn hơn một số không?' },
-          { start: 15.0, end: 20.0, text: '今天会员打八折，比平时划算多了。', phonetic: 'jīn tiān huì yuán dǎ bā zhé , bǐ píng shí huá suàn duō le .', translation: 'Hôm nay hội viên được giảm 20%, hời hơn ngày thường nhiều.' },
-          { start: 20.0, end: 25.0, text: '如果大小不合适，七天以内可以免费退换。', phonetic: 'rú guǒ dà xiǎo bù hé shì , qī tiān yǐ nèi kě yǐ miǎn fèi tuì huàn .', translation: 'Nếu kích cỡ không vừa, trong vòng 7 ngày có thể đổi trả miễn phí.' }
-        ]
-      },
-      {
-        id: 'zh-hsk3-weekend',
-        lang: 'zh',
-        level: 'HSK 3',
-        sourceType: 'youtube',
-        title: 'HSK 3 • Lên kế hoạch đi chơi cuối tuần',
-        youtubeId: '9bZkp7q19f0',
-        duration: 25,
-        cues: [
-          { start: 0.0, end: 5.0, text: '天气预报说这个周六晴天，温度很舒服。', phonetic: 'tiān qì yù bào shuō zhè ge zhōu liù qíng tiān , wēn dù hěn shū fu .', translation: 'Dự báo thời tiết nói thứ Bảy này trời nắng, nhiệt độ rất dễ chịu.' },
-          { start: 5.0, end: 10.0, text: '你有什么安排？要不要一起去公园爬山？', phonetic: 'nǐ yǒu shén me ān pái ? yào bu yào yì qǐ qù gōng yuán pá shān ?', translation: 'Bạn có kế hoạch gì chưa? Có muốn cùng đi công viên leo núi không?' },
-          { start: 10.0, end: 15.0, text: '好主意！不过我周六上午得先整理房间。', phonetic: 'hǎo zhǔ yi ! bú guò wǒ zhōu liù shàng wǔ děi xiān zhěng lǐ fáng jiān .', translation: 'Ý hay đấy! Nhưng sáng thứ Bảy tôi phải dọn dẹp phòng trước đã.' },
-          { start: 15.0, end: 20.0, text: '那我们下午两点在公园南门集合，怎么样？', phonetic: 'nà wǒ men xià wǔ liǎng diǎn zài gōng yuán nán mén jí hé , zěn me yàng ?', translation: 'Vậy chúng ta tập trung lúc 2 giờ chiều ở cổng nam công viên, thế nào?' },
-          { start: 20.0, end: 25.0, text: '行，晚上顺便找一家川菜馆吃晚饭吧！', phonetic: 'xíng , wǎn shang shùn biàn zhǎo yì jiā chuān cài guǎn chī wǎn fàn ba !', translation: 'Được, buổi tối tiện thể tìm một quán đồ Tứ Xuyên ăn tối luôn nhé!' }
+          { start: 20.0, end: 25.0, text: '现在就跟着视频一起大声朗读吧！', phonetic: 'xiàn zài jiù gēn zhe shì pín yī qǐ dà shēng lǎng dú ba !', translation: 'Bây giờ hãy cùng đọc to theo video nhé!' }
         ]
       }
     ];
@@ -3301,21 +3159,48 @@
       }
     }
 
+    function getLessonCreatedLabel(lesson) {
+      let ts = Number(lesson?.createdAt || 0);
+      if (!ts && typeof lesson?.id === 'string') {
+        const m = lesson.id.match(/(\d{13})$/);
+        if (m) ts = Number(m[1]);
+      }
+      if (!ts || !Number.isFinite(ts)) return '';
+      const d = new Date(ts);
+      const pad = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
     function renderLessonPills() {
       const container = document.getElementById('studio-lesson-pills');
       const all = getAllLessons();
-      container.innerHTML = all.map(l => {
-        const active = l.id === currentLesson.id;
-        return `
-          <div class="inline-flex items-center rounded-full border ${active ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm' : 'bg-white text-gray-700 border-gray-200 hover:border-indigo-300'} text-xs font-semibold transition-all">
-            <button onclick="loadLessonIntoStudio('${l.id}')" class="px-3.5 py-1.5 flex items-center gap-1.5">
-              <span>🇨🇳</span>
-              <span class="truncate max-w-[200px]">${l.title}</span>
-            </button>
-            ${l.isCustom ? `<button onclick="deleteCustomLesson('${l.id}')" title="Xóa bài tự nhập" class="pr-2.5 pl-1 opacity-70 hover:opacity-100">×</button>` : ''}
-          </div>
-        `;
-      }).join('');
+      const builtin = all.filter(l => !l.isCustom);
+      const custom = all.filter(l => l.isCustom);
+
+      const renderOption = (l) => {
+        const dt = l.isCustom ? getLessonCreatedLabel(l) : '';
+        const label = dt ? `🇨🇳 ${l.title} (${dt})` : `🇨🇳 ${l.title}`;
+        return `<option value="${escapeHtml(l.id)}" ${l.id === currentLesson.id ? 'selected' : ''}>${escapeHtml(label)}</option>`;
+      };
+
+      const curDt = currentLesson?.isCustom ? getLessonCreatedLabel(currentLesson) : '';
+      container.innerHTML = `
+        <div class="w-full flex flex-wrap items-center gap-2 bg-white px-3 py-2 rounded-xl border border-gray-200 shadow-xs">
+          <label for="studio-lesson-select" class="text-xs font-bold text-gray-600 shrink-0">Bài học đang mở:</label>
+          <select id="studio-lesson-select" onchange="loadLessonIntoStudio(this.value)" class="flex-1 min-w-[220px] max-w-md px-3 py-1.5 rounded-lg border border-gray-300 bg-gray-50 text-xs sm:text-sm font-semibold text-gray-800 outline-none focus:ring-2 focus:ring-indigo-500">
+            <optgroup label="Bài mẫu (${builtin.length})">
+              ${builtin.map(renderOption).join('')}
+            </optgroup>
+            ${custom.length ? `<optgroup label="Bài tự nhập (${custom.length})">${custom.map(renderOption).join('')}</optgroup>` : ''}
+          </select>
+          ${curDt ? `<span class="text-[11px] font-mono text-gray-500 bg-gray-100 px-2 py-1 rounded-md shrink-0">Tạo: ${escapeHtml(curDt)}</span>` : ''}
+          <button type="button" onclick="renameCurrentLesson()" class="px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-semibold inline-flex items-center gap-1 shrink-0">
+            <i data-lucide="pencil" class="w-3.5 h-3.5"></i> Đổi tên
+          </button>
+          ${currentLesson?.isCustom ? `<button type="button" onclick="deleteCustomLesson('${escapeHtml(currentLesson.id)}')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold shrink-0">Xóa bài</button>` : ''}
+        </div>
+      `;
+      if (window.lucide) lucide.createIcons();
     }
 
     function deleteCustomLesson(id) {
@@ -5791,6 +5676,7 @@
             return;
           }
           parsed.id = 'custom-json-' + Date.now();
+          parsed.createdAt = Date.now();
           parsed.isCustom = true;
           const custom = safeStorageGet(STORAGE_CUSTOM_LESSONS, []);
           custom.push(parsed);
@@ -5890,6 +5776,7 @@
 
       const newLesson = {
         id: newId,
+        createdAt: Date.now(),
         lang: 'zh',
         level,
         stage,
