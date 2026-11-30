@@ -1,0 +1,243 @@
+import os
+import re
+import time
+import json
+from collections import defaultdict, deque
+from typing import List, Optional
+from fastapi import APIRouter, HTTPException, Request
+from pydantic import BaseModel, Field
+from deep_translator import GoogleTranslator
+
+try:
+    from google import genai
+except ImportError:
+    genai = None
+
+router = APIRouter()
+
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip()
+genai_client = genai.Client(api_key=GEMINI_API_KEY) if (genai and GEMINI_API_KEY) else None
+
+# Bộ nhớ đệm (Cache) tránh gọi lại API cho cùng một câu hoặc từ
+_TRANSLATE_CACHE: dict[str, str] = {}
+_LOOKUP_CACHE: dict[str, dict] = {}
+
+# Giới hạn tần suất theo IP (tối đa 25 lượt gọi / 60 giây)
+_IP_HITS: dict[str, deque] = defaultdict(deque)
+RATE_LIMIT_MAX = 25
+RATE_LIMIT_WINDOW = 60.0
+
+BATCH_PROMPT = (
+    "Dịch các câu tiếng Trung sau sang tiếng Việt tự nhiên, sát nghĩa, giữ nguyên tên riêng, "
+    "không thêm giải thích. Trả về DUY NHẤT một mảng JSON các chuỗi, đúng thứ tự và đúng số lượng "
+    "{n} phần tử. Câu nào không hiểu thì bắt đầu bằng dấu '?' thay vì đoán.\n\n{items}"
+)
+
+LOOKUP_PROMPT = (
+    "Giải thích ngắn gọn từ tiếng Trung '{word}' trong ngữ cảnh câu: '{context}'. "
+    "Trả về DUY NHẤT JSON hợp lệ có dạng: "
+    "{{\"meaning\": \"nghĩa tiếng Việt ngắn gọn trong ngữ cảnh này\", \"pos\": \"từ loại (vd: Danh từ, Động từ)\", \"note\": \"lưu ý cách dùng ngắn gọn 1 câu\"}}."
+)
+
+
+def _check_rate_limit(request: Request):
+    ip = request.client.host if request.client else "unknown"
+    now = time.time()
+    q = _IP_HITS[ip]
+    while q and now - q[0] > RATE_LIMIT_WINDOW:
+        q.popleft()
+    if len(q) >= RATE_LIMIT_MAX:
+        raise HTTPException(
+            status_code=429,
+            detail="Bạn thao tác quá nhanh. Vui lòng đợi 1 phút rồi thử lại."
+        )
+    q.append(now)
+
+
+def _has_hanzi(text: str) -> bool:
+    return bool(re.search(r"[\u4e00-\u9fff]", text))
+
+
+def _translate_via_gemini(texts: List[str]) -> Optional[List[str]]:
+    if not genai_client or not texts:
+        return None
+    items = "\n".join(f"{i + 1}. {t}" for i, t in enumerate(texts))
+    prompt = BATCH_PROMPT.format(n=len(texts), items=items)
+
+    for _ in range(3):
+        try:
+            resp = genai_client.models.generate_content(
+                model=GEMINI_MODEL,
+                contents=prompt,
+                config={
+                    "response_mime_type": "application/json",
+                    "temperature": 0.2,
+                },
+            )
+            raw = (resp.text or "").strip()
+            parsed = json.loads(raw)
+            if isinstance(parsed, list) and len(parsed) == len(texts):
+                cleaned = [str(x).strip() for x in parsed]
+                if all(c and not _has_hanzi(c) for c in cleaned):
+                    return cleaned
+        except Exception:
+            continue
+    return None
+
+
+def _translate_via_fallback(texts: List[str]) -> Optional[List[str]]:
+    if not texts:
+        return []
+    try:
+        translator = GoogleTranslator(source="zh-CN", target="vi")
+        res = translator.translate_batch(texts)
+        if isinstance(res, list) and len(res) == len(texts):
+            return [str(x or "").strip() for x in res]
+    except Exception:
+        pass
+
+    # Thử dịch từng câu lẻ nếu translate_batch lỗi
+    results = []
+    for t in texts:
+        try:
+            translator = GoogleTranslator(source="zh-CN", target="vi")
+            results.append(str(translator.translate(t) or "").strip())
+        except Exception:
+            results.append("")
+    return results if any(results) else None
+
+
+class TranslateRequest(BaseModel):
+    texts: List[str] = Field(..., max_length=60)
+
+
+@router.post("/api/translate")
+def api_translate(req: TranslateRequest, request: Request):
+    _check_rate_limit(request)
+    raw_texts = [t.strip() for t in req.texts]
+    if not raw_texts:
+        return {"translations": [], "source": "empty", "draft": True}
+
+    output: List[Optional[str]] = [None] * len(raw_texts)
+    uncached_indices = []
+    uncached_texts = []
+
+    for idx, txt in enumerate(raw_texts):
+        if not txt:
+            output[idx] = ""
+        elif txt in _TRANSLATE_CACHE:
+            output[idx] = _TRANSLATE_CACHE[txt]
+        else:
+            uncached_indices.append(idx)
+            uncached_texts.append(txt)
+
+    source_used = "cache"
+    if uncached_texts:
+        # Chia thành các lô tối đa 15 câu để Gemini ổn định thứ tự
+        batch_size = 15
+        translated_all: List[str] = []
+        used_gemini = False
+        used_fallback = False
+
+        for start in range(0, len(uncached_texts), batch_size):
+            chunk = uncached_texts[start : start + batch_size]
+            gem_res = _translate_via_gemini(chunk)
+            if gem_res is not None:
+                translated_all.extend(gem_res)
+                used_gemini = True
+            else:
+                fb_res = _translate_via_fallback(chunk)
+                if fb_res is not None:
+                    translated_all.extend(fb_res)
+                    used_fallback = True
+                else:
+                    translated_all.extend([""] * len(chunk))
+
+        for idx, tr_text in zip(uncached_indices, translated_all):
+            output[idx] = tr_text
+            if tr_text:
+                _TRANSLATE_CACHE[raw_texts[idx]] = tr_text
+
+        if used_gemini and not used_fallback:
+            source_used = "gemini"
+        elif used_fallback and not used_gemini:
+            source_used = "deep_translator"
+        elif used_gemini and used_fallback:
+            source_used = "hybrid"
+        else:
+            return {
+                "translations": [x or "" for x in output],
+                "source": "failed",
+                "draft": True,
+                "error": "Không thể dịch tự động lúc này (chưa cấu hình GEMINI_API_KEY hoặc lỗi mạng). Vui lòng tự nhập bản dịch."
+            }
+
+    return {
+        "translations": [x or "" for x in output],
+        "source": source_used,
+        "draft": True
+    }
+
+
+@router.get("/api/lookup")
+def api_lookup(word: str, request: Request, context: str = ""):
+    _check_rate_limit(request)
+    w = word.strip()
+    ctx = context.strip()[:200]
+    if not w:
+        raise HTTPException(status_code=400, detail="Thiếu từ cần tra.")
+
+    cache_key = f"{w}||{ctx}"
+    if cache_key in _LOOKUP_CACHE:
+        return _LOOKUP_CACHE[cache_key]
+
+    # Tầng 1: Gemini tra từ theo đúng ngữ cảnh câu
+    if genai_client:
+        try:
+            prompt = LOOKUP_PROMPT.format(word=w, context=ctx or w)
+            resp = genai_client.models.generate_content(
+                model=GEMINI_MODEL,
+                contents=prompt,
+                config={
+                    "response_mime_type": "application/json",
+                    "temperature": 0.2,
+                },
+            )
+            data = json.loads((resp.text or "").strip())
+            if isinstance(data, dict) and data.get("meaning"):
+                result = {
+                    "word": w,
+                    "meaning": str(data.get("meaning", "")).strip(),
+                    "pos": str(data.get("pos", "")).strip(),
+                    "note": str(data.get("note", "")).strip(),
+                    "source": "gemini",
+                    "draft": True,
+                }
+                _LOOKUP_CACHE[cache_key] = result
+                return result
+        except Exception:
+            pass
+
+    # Tầng 2: Fallback sang deep-translator
+    try:
+        meaning = GoogleTranslator(source="zh-CN", target="vi").translate(w)
+        result = {
+            "word": w,
+            "meaning": str(meaning or "").strip(),
+            "pos": "",
+            "note": "",
+            "source": "deep_translator",
+            "draft": True,
+        }
+        _LOOKUP_CACHE[cache_key] = result
+        return result
+    except Exception:
+        return {
+            "word": w,
+            "meaning": "",
+            "pos": "",
+            "note": "",
+            "source": "failed",
+            "draft": True,
+        }

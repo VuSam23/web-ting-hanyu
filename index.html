@@ -890,10 +890,12 @@
                     <span id="popup-word-text" class="text-lg font-extrabold text-indigo-900"></span>
                     <span id="popup-word-phonetic" class="text-xs font-semibold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded"></span>
                     <span id="popup-word-hsk" class="text-[10px] font-bold text-amber-800 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">HSK</span>
+                    <span id="popup-word-draft-badge" class="hidden text-[10px] font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">AI nháp</span>
                   </div>
                   <div class="mt-1 flex items-center gap-1.5">
                     <input id="popup-word-meaning-input" type="text" class="w-full px-2 py-1 text-xs sm:text-sm text-gray-800 font-medium border border-gray-200 rounded-lg focus:border-indigo-500 outline-none bg-gray-50 focus:bg-white" placeholder="Sửa nghĩa tiếng Việt...">
                   </div>
+                  <div id="popup-word-ai-note" class="hidden mt-1 text-[11px] text-gray-600 bg-gray-50 px-2 py-1 rounded-lg border border-gray-200"></div>
                 </div>
               </div>
               <button onclick="closeDictPopup()" aria-label="Đóng từ điển" class="p-1 text-gray-400 hover:text-gray-700 rounded-lg shrink-0">
@@ -1183,6 +1185,9 @@
         </div>
         <div class="p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-900">
           <strong>Tuyên bố phát Video:</strong> Ứng dụng chỉ nhúng phát video thông qua trình phát chính thức của YouTube IFrame API / Bilibili Player hoặc tệp cục bộ do người dùng tự chọn trên thiết bị.
+        </div>
+        <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900">
+          <strong>Bảo mật & Quyền riêng tư:</strong> Nội dung phụ đề và từ vựng cần dịch hoặc tra cứu theo ngữ cảnh được gửi tới máy chủ dịch thuật của ứng dụng để xử lý; khóa API được bảo vệ hoàn toàn trên máy chủ và không lưu trữ dữ liệu cá nhân.
         </div>
       </div>
     </div>
@@ -2987,21 +2992,60 @@
     }
 
     const TRANSLATE_CACHE = {};
+    async function translateBatchViaBackend(texts) {
+      if (!Array.isArray(texts) || !texts.length) return { translations: [], draft: true, source: 'empty' };
+      const backendUrl = getBackendUrl();
+      const allTranslations = [];
+      let lastSource = 'backend';
+      let lastError = '';
+
+      for (let start = 0; start < texts.length; start += 60) {
+        const chunk = texts.slice(start, start + 60);
+        try {
+          const resp = await fetch(`${backendUrl}/api/translate`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ texts: chunk })
+          });
+          if (!resp.ok) {
+            const errData = await resp.json().catch(() => ({}));
+            throw new Error(errData.detail || `HTTP ${resp.status}`);
+          }
+          const data = await resp.json();
+          const trList = Array.isArray(data.translations) ? data.translations : [];
+          for (let i = 0; i < chunk.length; i++) {
+            const tr = (trList[i] || '').trim();
+            if (tr) TRANSLATE_CACHE[chunk[i]] = tr;
+            allTranslations.push(tr);
+          }
+          if (data.source) lastSource = data.source;
+          if (data.error) lastError = data.error;
+        } catch (e) {
+          lastError = e.message || 'Lỗi kết nối máy chủ dịch.';
+          for (let i = 0; i < chunk.length; i++) allTranslations.push('');
+        }
+      }
+      return { translations: allTranslations, draft: true, source: lastSource, error: lastError };
+    }
+
+    async function lookupWordViaBackend(word, context = '') {
+      if (!word || !word.trim()) return null;
+      const backendUrl = getBackendUrl();
+      try {
+        const params = new URLSearchParams({ word: word.trim(), context: (context || '').trim() });
+        const resp = await fetch(`${backendUrl}/api/lookup?${params.toString()}`);
+        if (!resp.ok) throw new Error('HTTP ' + resp.status);
+        const data = await resp.json();
+        if (data && data.meaning) return data;
+      } catch (e) {}
+      return null;
+    }
+
     async function translateZhToVi(text) {
       if (!text || !text.trim()) return '';
       if (TRANSLATE_CACHE[text]) return TRANSLATE_CACHE[text];
-      try {
-        const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=zh-CN&tl=vi&dt=t&q=${encodeURIComponent(text)}`;
-        const resp = await fetch(url);
-        if (!resp.ok) throw new Error('HTTP ' + resp.status);
-        const data = await resp.json();
-        const translated = (data[0] || []).map(part => part[0]).join('').trim();
-        if (translated) {
-          TRANSLATE_CACHE[text] = translated;
-          return translated;
-        }
-      } catch (e) {}
-      return '';
+      const res = await translateBatchViaBackend([text.trim()]);
+      return (res.translations && res.translations[0]) || '';
     }
 
     // ==================== 11 BUILT-IN CHINESE LESSONS (HSK 1 - HSK 6) ====================
@@ -3873,6 +3917,10 @@
       document.getElementById('popup-word-text').textContent = word;
       document.getElementById('popup-word-phonetic').innerHTML = renderColoredPinyin(pinyin);
       document.getElementById('popup-word-hsk').textContent = hskLabel;
+      const draftBadge = document.getElementById('popup-word-draft-badge');
+      const aiNoteEl = document.getElementById('popup-word-ai-note');
+      if (draftBadge) draftBadge.classList.add('hidden');
+      if (aiNoteEl) { aiNoteEl.classList.add('hidden'); aiNoteEl.textContent = ''; }
       const meaningInput = document.getElementById('popup-word-meaning-input');
       meaningInput.value = selectedPopupWord.meaning;
       document.getElementById('popup-word-context').textContent = `Ngữ cảnh (${formatTime(cueStart)}): "${sentence}"`;
@@ -3882,10 +3930,23 @@
       speakPopupWord();
 
       if (!staticEntry) {
-        const autoTrans = await translateZhToVi(word);
+        const lookupRes = await lookupWordViaBackend(word, sentence);
         if (selectedPopupWord && selectedPopupWord.word === word) {
-          selectedPopupWord.meaning = autoTrans || `Từ trong câu: "${currentLesson.cues[currentCueIdx]?.translation || ''}"`;
-          meaningInput.value = selectedPopupWord.meaning;
+          if (lookupRes && lookupRes.meaning) {
+            selectedPopupWord.meaning = lookupRes.meaning;
+            meaningInput.value = lookupRes.meaning;
+            if (draftBadge) draftBadge.classList.remove('hidden');
+            const noteParts = [];
+            if (lookupRes.pos) noteParts.push(lookupRes.pos);
+            if (lookupRes.note) noteParts.push(lookupRes.note);
+            if (aiNoteEl && noteParts.length) {
+              aiNoteEl.textContent = noteParts.join(' • ');
+              aiNoteEl.classList.remove('hidden');
+            }
+          } else {
+            selectedPopupWord.meaning = `Từ trong câu: "${currentLesson.cues[currentCueIdx]?.translation || ''}"`;
+            meaningInput.value = selectedPopupWord.meaning;
+          }
         }
       }
     }
@@ -4960,6 +5021,7 @@
         <div class="p-3 rounded-xl bg-gray-50 border border-gray-200 space-y-2">
           <div class="flex items-center justify-between text-[11px] font-mono text-indigo-600 font-bold">
             <span>Câu #${idx + 1} (${formatTime(c.start)} → ${formatTime(c.end)})</span>
+            ${c.aiDraft ? '<span class="font-sans px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">AI nháp</span>' : ''}
           </div>
           <div class="text-sm font-bold text-gray-900">${c.text}</div>
           <div class="text-xs">${renderColoredPinyin(c.phonetic || getChinesePinyin(c.text))}</div>
@@ -4979,21 +5041,38 @@
       btn.disabled = true;
       btn.textContent = 'Đang tạo Pinyin & Dịch Việt...';
       let offlineCount = 0;
+      const needTranslateIndices = [];
+      const needTranslateTexts = [];
 
       for (let i = 0; i < editableCues.length; i++) {
         editableCues[i].phonetic = getChinesePinyin(editableCues[i].text);
         if (!editableCues[i].status) editableCues[i].status = 'draft';
         if (!editableCues[i].translation) {
-          const vi = await translateZhToVi(editableCues[i].text);
-          if (vi) editableCues[i].translation = vi;
-          else offlineCount++;
+          needTranslateIndices.push(i);
+          needTranslateTexts.push(editableCues[i].text);
         }
       }
+
+      if (needTranslateTexts.length > 0) {
+        const res = await translateBatchViaBackend(needTranslateTexts);
+        const trList = res.translations || [];
+        for (let k = 0; k < needTranslateIndices.length; k++) {
+          const cueIdx = needTranslateIndices[k];
+          const vi = (trList[k] || '').trim();
+          if (vi) {
+            editableCues[cueIdx].translation = vi;
+            editableCues[cueIdx].aiDraft = true;
+          } else {
+            offlineCount++;
+          }
+        }
+      }
+
       renderStep3Cues();
       btn.disabled = false;
       btn.innerHTML = origHtml;
       lucide.createIcons();
-      showToast(offlineCount > 0 ? 'Đã tạo Pinyin! Một số câu cần nhập dịch thủ công do mạng hạn chế.' : 'Đã tạo Pinyin & Dịch Tiếng Việt cho toàn bộ câu!');
+      showToast(offlineCount > 0 ? 'Đã tạo Pinyin! Một số câu cần nhập dịch thủ công do máy chủ dịch chưa phản hồi.' : 'Đã tạo Pinyin & Dịch Tiếng Việt (AI nháp) cho toàn bộ câu!');
     }
 
     let s4TimerInterval = null;

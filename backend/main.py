@@ -6,16 +6,31 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from faster_whisper import WhisperModel
+from translate import router as translate_router
 
 app = FastAPI(title="HanFlow Chinese Caption Extractor")
 
+DEFAULT_ALLOWED_ORIGINS = [
+    "https://vusam23.github.io",
+    "http://localhost:5500",
+    "http://127.0.0.1:5500",
+]
+_raw_origins = os.getenv("ALLOWED_ORIGINS", "").strip()
+allowed_origins = (
+    [o.strip().rstrip("/") for o in _raw_origins.split(",") if o.strip()]
+    if _raw_origins
+    else DEFAULT_ALLOWED_ORIGINS
+)
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # Khi lên production nên giới hạn đúng domain frontend của bạn
+    allow_origins=allowed_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+app.include_router(translate_router)
 
 # Tải sẵn mô hình Whisper nhỏ gọn (tự động dùng CPU int8 hoặc GPU nếu có)
 whisper_model = WhisperModel("tiny", device="cpu", compute_type="int8")
