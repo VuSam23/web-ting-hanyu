@@ -3,7 +3,7 @@ import re
 import json
 import subprocess
 import tempfile
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
@@ -11,6 +11,7 @@ from faster_whisper import WhisperModel
 import yt_dlp
 from translate import router as translate_router
 from community_store import router as community_router
+from rate_limit import check_ip_rate_limit
 
 try:
     from youtube_transcript_api import YouTubeTranscriptApi
@@ -41,8 +42,8 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=allowed_origins,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Content-Type", "Authorization"],
 )
 
 app.include_router(translate_router)
@@ -489,7 +490,8 @@ def _filter_cues_by_range(cues: list, start_sec: Optional[float], end_sec: Optio
 
 
 @app.post("/api/fetch-captions")
-def fetch_captions(req: FetchRequest):
+def fetch_captions(req: FetchRequest, request: Request):
+    check_ip_rate_limit(request)
     url = req.youtube_url.strip()
     if not url:
         return _error_response(400, "transcript_api", "unknown", [], "Thiếu đường dẫn YouTube.")
@@ -628,6 +630,9 @@ def fetch_captions(req: FetchRequest):
                     ]
                     cues = clean_and_merge_cues(cues)
                     if cues:
+                        post_ok, _, post_reason, post_msg = check_hanzi_density(cues)
+                        if not post_ok:
+                            return _error_response(422, "whisper_stt", post_reason, detected_langs, post_msg)
                         return {"ok": True, "source": "faster_whisper", "cues": _filter_cues_by_range(cues, req.start_sec, req.end_sec)}
                     last_stage = "ytdlp_audio"
                     last_reason = "no_captions"

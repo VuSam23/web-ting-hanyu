@@ -22,9 +22,10 @@
 - `styles/dictation.css` (189L) & `styles/grammar.css` (203L): HanFlow-themed dictation slots & grammar cards
 
 ## backend/
-- `backend/main.py`: FastAPI server (`/api/translate`, `/api/videos`, health, YT transcript extraction, `clean_bilingual_cue_text`, `clean_and_merge_cues`, `check_hanzi_density` JP/KR >5% & <30% Hanzi filter, `_detect_chinese_audio_via_samples` 2x15s at 20%/50%)
-- `backend/community_store.py`: Community video store (`GET /api/videos`, `POST /api/videos`, size guards, `reviewed > ai_draft` + `version` cache priority)
-- `supabase/schema.sql`: PostgreSQL schema (`CHECK` size/ID guards, `MAX(version)+1` trigger/RPC, RLS append-only, `community_videos_cache` view)
+- `backend/main.py`: FastAPI server (`/api/translate`, `/api/videos`, health, YT extraction, `check_hanzi_density` JP/KR >5% & <30% Hanzi, `_detect_chinese_audio_via_samples` + Whisper post-check, IP rate limit)
+- `backend/rate_limit.py`: Shared IP hourly (10/h) & daily (25/d) rate limiter + global `MAX_DAILY_AI_BATCHES` (300/d) ceiling
+- `backend/community_store.py`: Community video store (`GET /api/videos`, `POST /api/videos`, 5-part `(video_id, start_sec, end_sec, lang, version)` key, size guards)
+- `supabase/schema.sql`: PostgreSQL schema (`CHECK` size/ID/segment guards, 5-part `UNIQUE`, `MAX(version)+1` trigger/RPC, RLS append-only)
 - `backend/translate.py`: Gemini/backend translation (`POST /api/translate` with 25-cue batching, 2-cue `context_only` overlap, 1.5s `asyncio.sleep` cooldown, retry)
 - `backend/requirements.txt`, `backend/Dockerfile`, `backend/start-backend.bat`
 

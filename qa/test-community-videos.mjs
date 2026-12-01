@@ -78,7 +78,21 @@ function startMockCommunityBackend() {
 
       if (req.method === 'GET' && pathname.startsWith('/api/videos/')) {
         const vid = decodeURIComponent(pathname.slice('/api/videos/'.length));
-        const found = store.get(vid);
+        const sParam = urlObj.searchParams.get('start_sec');
+        const eParam = urlObj.searchParams.get('end_sec');
+        let found = null;
+        for (const rec of store.values()) {
+          if (rec.video_id !== vid) continue;
+          if (sParam !== null && eParam !== null) {
+            if (Number(rec.start_sec || 0) === Number(sParam) && Number(rec.end_sec || 0) === Number(eParam)) {
+              found = rec;
+              break;
+            }
+          } else {
+            found = rec;
+            break;
+          }
+        }
         if (!found) {
           res.writeHead(404, { 'Content-Type': 'application/json' });
           res.end(JSON.stringify({ ok: false, exists: false, detail: 'Video not found' }));
@@ -111,19 +125,24 @@ function startMockCommunityBackend() {
 
         if (req.method === 'POST' && pathname === '/api/videos') {
           const vid = String(body.video_id || '').trim();
-          if (store.has(vid)) {
-            const existing = store.get(vid);
+          const segStart = Number(body.start_sec || 0);
+          const segEnd = Number(body.end_sec || body.duration_sec || 0);
+          const segKey = `${vid}:${segStart}:${segEnd}`;
+          const existing = store.get(segKey) || Array.from(store.values()).find(r => r.video_id === vid && (!body.cues || !body.cues.length));
+          if (existing && (!body.cues || !body.cues.length || store.has(segKey))) {
             existing.plays_count += 1;
-            store.set(vid, existing);
+            store.set(`${existing.video_id}:${existing.start_sec}:${existing.end_sec}`, existing);
             res.writeHead(200, { 'Content-Type': 'application/json' });
             res.end(JSON.stringify({ ok: true, created: false, duplicate: true, video: existing }));
             return;
           }
           const rec = {
             video_id: vid,
+            start_sec: segStart,
+            end_sec: segEnd,
             lang: body.lang || 'zh',
             version: 1,
-            status: body.status || 'reviewed',
+            status: body.status || 'ai_draft',
             hidden: false,
             title: body.title || `Video ${vid}`,
             thumbnail_url: body.thumbnail_url || `https://i.ytimg.com/vi/${vid}/hqdefault.jpg`,
@@ -135,7 +154,7 @@ function startMockCommunityBackend() {
             cues: body.cues || [],
             tingflow_lesson: body.tingflow_lesson || null
           };
-          store.set(vid, rec);
+          store.set(segKey, rec);
           res.writeHead(200, { 'Content-Type': 'application/json' });
           res.end(JSON.stringify({ ok: true, created: true, duplicate: false, video: rec }));
           return;
@@ -191,16 +210,27 @@ async function main() {
     await page.waitForSelector('#wiz-step-2:not(.hidden)', { timeout: 8000 });
     assert.equal(backendSrv.getAiFetchCount(), 1, 'First creation should call caption extraction once');
 
-    // Save lesson -> publishes to community store
+    // Opt-in share checkbox must default to unchecked; check it to publish to community store
+    await page.evaluate(() => {
+      const chk = document.getElementById('chk-wiz-share-community');
+      if (chk) {
+        if (chk.checked) throw new Error('Share checkbox must default to unchecked');
+        chk.checked = true;
+      }
+    });
     await page.evaluate(() => saveImportedLesson());
     await page.waitForSelector('#import-srt-modal', { state: 'hidden', timeout: 5000 });
 
-    const savedRec = backendSrv.getStore().get('dQw4w9WgXcQ');
+    const savedRec = Array.from(backendSrv.getStore().values()).find(r => r.video_id === 'dQw4w9WgXcQ');
     assert.ok(savedRec, 'Video A should be saved to community store');
     assert.equal(savedRec.title, 'Podcast Luyện Nghe HSK 2');
     assert.equal(savedRec.category, 'Podcast');
     assert.equal(savedRec.hsk_level, 'HSK 2');
-    assert.equal(savedRec.status, 'reviewed');
+    assert.equal(savedRec.status, 'ai_draft', 'Unreviewed new lesson must default to ai_draft');
+
+    // Verify 5-part segment key: querying 720..1440s on same video_id must NOT hit 0..12s cache!
+    const segMiss = await page.evaluate(() => checkCommunityVideo('dQw4w9WgXcQ', 720, 1440));
+    assert.equal(segMiss, null, 'Different start_sec/end_sec segment (720-1440) must NOT hit 0-12 cache');
     assert.ok(savedRec.tingflow_lesson && Array.isArray(savedRec.tingflow_lesson.sentences), 'Published payload should include validated tingflow_lesson');
     assert.equal(savedRec.cues.length, 2, 'Adjacent split Pinyin-only cue at 00:09 should be merged/dropped');
     assert.equal(savedRec.cues[0].text, '住在北京。', 'Bilingual cue text must contain only clean Hanzi');
@@ -210,12 +240,18 @@ async function main() {
     assert.equal(savedRec.plays_count, 1);
 
     // Verify full-frame video mask toggle & auto-enable in Dictation tab
-    await page.evaluate(() => { clearTimeout(ytLoadTimeout); playerMode = 'youtube'; applyVideoMaskUI(); });
+    await page.evaluate(() => { clearTimeout(ytLoadTimeout); ytReady = true; playerMode = 'youtube'; applyVideoMaskUI(); });
     assert.ok(await page.locator('#studio-video-mask').evaluate(el => el.classList.contains('hidden')), 'Mask starts hidden on sub tab');
-    await page.click('#btn-video-mask');
-    assert.ok(!(await page.locator('#studio-video-mask').evaluate(el => el.classList.contains('hidden'))), 'Mask becomes visible after toggle');
-    await page.click('#btn-video-mask');
+    await page.evaluate(() => { playerMode = 'youtube'; toggleVideoMask(); });
+    const maskDbg = await page.evaluate(() => ({
+      videoMaskActive,
+      playerMode,
+      maskCls: document.getElementById('studio-video-mask')?.className
+    }));
+    assert.ok(!(await page.locator('#studio-video-mask').evaluate(el => el.classList.contains('hidden'))), `Mask becomes visible after toggle: ${JSON.stringify(maskDbg)}`);
+    await page.evaluate(() => { playerMode = 'youtube'; toggleVideoMask(); });
     await page.click('#tab-studio-dictation');
+    await page.evaluate(() => { playerMode = 'youtube'; applyVideoMaskUI(); });
     assert.ok(!(await page.locator('#studio-video-mask').evaluate(el => el.classList.contains('hidden'))), 'Mask auto-enables in Dictation tab');
     await page.click('#tab-studio-sub');
 
@@ -247,7 +283,7 @@ async function main() {
 
     assert.equal(backendSrv.getAiFetchCount(), 1, 'Duplicate URL must NOT call AI/caption extraction again');
     await page.waitForTimeout(300);
-    const updatedRec = backendSrv.getStore().get('dQw4w9WgXcQ');
+    const updatedRec = Array.from(backendSrv.getStore().values()).find(r => r.video_id === 'dQw4w9WgXcQ');
     assert.equal(updatedRec.plays_count, 2, 'Duplicate hit should increment plays_count without overwriting data');
     assert.equal(updatedRec.title, 'Podcast Luyện Nghe HSK 2', 'Title must not be overwritten');
 

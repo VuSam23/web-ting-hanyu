@@ -8,6 +8,7 @@ from typing import List, Optional
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 from deep_translator import GoogleTranslator
+from rate_limit import check_ip_rate_limit, consume_daily_ai_batch
 
 try:
     from google import genai
@@ -165,7 +166,7 @@ class TranslateRequest(BaseModel):
 
 @router.post("/api/translate")
 async def api_translate(req: TranslateRequest, request: Request):
-    _check_rate_limit(request)
+    check_ip_rate_limit(request)
     raw_texts = [t.strip() for t in req.texts]
     if sum(len(t) for t in raw_texts) > MAX_TRANSLATE_CHARS:
         raise HTTPException(
@@ -197,6 +198,7 @@ async def api_translate(req: TranslateRequest, request: Request):
 
         invalid_model_err = False
         for start in range(0, len(uncached_texts), batch_size):
+            consume_daily_ai_batch(1)
             if start > 0:
                 await asyncio.sleep(1.5)
             chunk = uncached_texts[start : start + batch_size]

@@ -148,8 +148,46 @@ async function main() {
     assert.equal(guardCheck.trimmedOk, true, 'Valid Chinese transcript should pass');
     assert.equal(guardCheck.trimmedFlag, true, '>120 cues must set trimmed=true');
     assert.equal(guardCheck.trimmedLen, 120, 'Cues must be capped at 120');
-    assert.ok(guardCheck.firstHanziLen <= 60, `Each cue must be <= 60 Hanzi, got ${guardCheck.firstHanziLen}`);
+    assert.equal(guardCheck.firstHanziLen <= 60, true, `Each cue must be <= 60 Hanzi, got ${guardCheck.firstHanziLen}`);
     assert.equal(guardCheck.batchSize, 25, 'AI translate batch size must be 25');
+
+    // Test batch integrity on HTTP 429 rate-limit failure + context_only non-duplication
+    const batchIntegrityCheck = await page.evaluate(async () => {
+      const origFetch = window.fetch;
+      let calls = 0;
+      const sentPayloads = [];
+      window.fetch = async (url, opts) => {
+        if (String(url).includes('/api/translate')) {
+          calls++;
+          sentPayloads.push(JSON.parse(opts.body));
+          if (calls === 1) {
+            return new Response(JSON.stringify({ translations: Array(25).fill('Dịch thử') }), { status: 200 });
+          }
+          return new Response(JSON.stringify({ detail: 'Rate limit 429' }), { status: 429 });
+        }
+        return origFetch(url, opts);
+      };
+      try {
+        const inputs = Array.from({ length: 28 }, (_, i) => `第${i + 1}句中文`);
+        const res = await translateBatchViaBackend(inputs);
+        return {
+          failed: res.failed,
+          failedBatch: res.failedBatch,
+          batch1Len: sentPayloads[0]?.texts?.length,
+          batch2Len: sentPayloads[1]?.texts?.length,
+          batch2Ctx: sentPayloads[1]?.context_only || [],
+          translationsLen: res.translations.length
+        };
+      } finally {
+        window.fetch = origFetch;
+      }
+    });
+    assert.equal(batchIntegrityCheck.failed, true, '429 failure after retries must return failed=true');
+    assert.equal(batchIntegrityCheck.failedBatch, 2, 'Should report failedBatch=2');
+    assert.equal(batchIntegrityCheck.batch1Len, 25, 'Batch 1 should send 25 cues');
+    assert.equal(batchIntegrityCheck.batch2Len, 3, 'Batch 2 should send 3 cues (not duplicating context_only)');
+    assert.deepEqual(batchIntegrityCheck.batch2Ctx, ['第24句中文', '第25句中文'], 'Batch 2 must include 2 trailing context_only cues from batch 1');
+    assert.equal(batchIntegrityCheck.translationsLen, 25, 'Failed batch 2 must not append partial/duplicate translations');
 
     // Scenario 1: Zero DOM Leak before submission + Left player clutter & full-frame mask check
     const subListTextBefore = await page.locator('#studio-subtitles-list').textContent();
@@ -159,6 +197,7 @@ async function main() {
     assert.ok(await page.locator('#studio-cue-pills').evaluate(el => el.classList.contains('hidden')), 'Left #studio-cue-pills must be hidden in Luyện dịch tab');
 
     // Toggle full-frame mask in Luyện dịch (1-click) -> covers entire video container
+    await page.evaluate(() => { clearTimeout(ytLoadTimeout); ytReady = true; playerMode = 'youtube'; applyVideoMaskUI(); });
     await page.click('#btn-video-mask');
     assert.ok(!(await page.locator('#studio-video-mask').evaluate(el => el.classList.contains('hidden'))), 'Full-frame video mask should become visible on 1 click in Luyện dịch');
     const maskCoversFull = await page.locator('#studio-video-mask').evaluate(el => el.classList.contains('inset-0'));
