@@ -112,6 +112,22 @@ async function main() {
     // Switch to Audio TTS fallback mode -> mask must auto-hide so it does not cover fallback controls
     await page.evaluate(() => togglePlayerMode());
     assert.ok(await page.locator('#studio-video-mask').evaluate(el => el.classList.contains('hidden')), 'Mask must auto-hide in Audio TTS fallback mode');
+
+    // Single-Cue Auto-Stop test: play Cue 1 near end -> auto-pauses at cue.end, stays on Cue 1, focuses input
+    await page.click('#translate-cue-pills button[data-tr-cue-pill="0"]');
+    await page.evaluate(() => { simCurrentTime = 4.8; });
+    await page.waitForTimeout(350);
+    const playbackState = await page.evaluate(() => ({
+      isPlaying,
+      currentCueIdx,
+      playingCueIdx,
+      activeId: document.activeElement?.id || ''
+    }));
+    assert.equal(playbackState.isPlaying, false, 'Player must auto-pause at end of Cue 1');
+    assert.equal(playbackState.currentCueIdx, 0, 'currentCueIdx must stay on Cue 1 (0)');
+    assert.equal(playbackState.playingCueIdx, 0, 'playingCueIdx must stay on Cue 1 (0)');
+    assert.equal(playbackState.activeId, 'studio-translate-input', 'Translation input should be auto-focused after Cue 1 ends');
+
     await page.evaluate(() => { playerMode = 'youtube'; applyVideoMaskUI(); });
     assert.ok(!(await page.locator('#studio-video-mask').evaluate(el => el.classList.contains('hidden'))), 'Mask restores when returning to YouTube video mode');
 

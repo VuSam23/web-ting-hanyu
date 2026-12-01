@@ -4272,19 +4272,26 @@
       const cues = currentLesson.cues;
       const curCue = cues[playingCueIdx];
 
+      const shouldSingleCueStop = autoPause || studioTab === 'translate' || studioTab === 'dictation';
       if (isPlaying && curCue && effectiveTime >= curCue.end - 0.06) {
         if (loopCue) {
           seekToTime(Math.max(0, curCue.start - subtitleOffset), true);
           return;
         }
-        if (autoPause) {
+        if (shouldSingleCueStop) {
           pausePlayback();
-          simCurrentTime = Math.max(0, curCue.end - subtitleOffset);
+          simCurrentTime = Math.max(curCue.start - subtitleOffset, curCue.end - subtitleOffset - 0.06);
           document.getElementById('studio-timeline').value = simCurrentTime;
           document.getElementById('studio-time-current').textContent = formatTime(simCurrentTime);
+          if (studioTab === 'translate') {
+            document.getElementById('studio-translate-input')?.focus();
+          } else if (studioTab === 'dictation') {
+            document.getElementById('studio-dictation-input')?.focus();
+          }
           return;
         }
       }
+      if (shouldSingleCueStop && !isPlaying) return;
 
       let foundIdx = cues.findIndex(c => effectiveTime >= c.start && effectiveTime < c.end);
       if (foundIdx === -1 && cues.length) {
@@ -4318,6 +4325,10 @@
         pausePlayback();
       } else {
         const curCue = currentLesson.cues[currentCueIdx];
+        if ((studioTab === 'translate' || studioTab === 'dictation') && curCue && simCurrentTime >= curCue.end - 0.08) {
+          jumpToCue(currentCueIdx, true);
+          return;
+        }
         if (autoPause && curCue && simCurrentTime >= curCue.end - 0.08) {
           const nextIdx = currentCueIdx + 1 < currentLesson.cues.length ? currentCueIdx + 1 : 0;
           jumpToCue(nextIdx, true);
@@ -4406,6 +4417,11 @@
       highlightAndScrollCue(playingCueIdx);
       updateCueDependentPanels();
       seekToTime(Math.max(0, currentLesson.cues[idx].start - subtitleOffset), autoPlay);
+      if (studioTab === 'translate') {
+        setTimeout(() => document.getElementById('studio-translate-input')?.focus(), 0);
+      } else if (studioTab === 'dictation') {
+        setTimeout(() => document.getElementById('studio-dictation-input')?.focus(), 0);
+      }
     }
 
     const STORAGE_LESSON_PROGRESS = 'hanflow_lesson_progress_v1';
