@@ -1,6 +1,7 @@
 import os
 import re
 import json
+import subprocess
 import tempfile
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -431,6 +432,52 @@ def _has_chinese_lang(langs):
     return any(l.lower() in zh_lower or l.lower().startswith("zh") for l in langs)
 
 
+def _detect_chinese_audio_via_samples(audio_path: str, tmpdir: str, duration_sec: float) -> tuple:
+    """
+    Sample 2 short 15s clips at 20% and 50% of video duration to avoid intro music / VI intros.
+    Allows full transcription if at least 1 sample is Chinese (zh, zh-cn, zh-tw).
+    """
+    sample_paths = []
+    if duration_sec > 30:
+        for idx, ratio in enumerate((0.20, 0.50)):
+            offset = max(0.0, round(duration_sec * ratio, 2))
+            clip_dur = min(15.0, max(5.0, duration_sec - offset))
+            out_sample = os.path.join(tmpdir, f"lang_sample_{idx}.wav")
+            try:
+                proc = subprocess.run(
+                    [
+                        "ffmpeg", "-y", "-ss", str(offset), "-t", str(clip_dur),
+                        "-i", audio_path, "-ar", "16000", "-ac", "1", out_sample,
+                    ],
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    timeout=20,
+                )
+                if proc.returncode == 0 and os.path.exists(out_sample) and os.path.getsize(out_sample) > 0:
+                    sample_paths.append(out_sample)
+            except Exception:
+                pass
+
+    if not sample_paths:
+        sample_paths = [audio_path]
+
+    detected_langs = []
+    for sp in sample_paths:
+        try:
+            _, stt_info = whisper_model.transcribe(sp, vad_filter=True, beam_size=1)
+            lang = str(getattr(stt_info, "language", "") or "").lower().strip()
+            if lang:
+                detected_langs.append(lang)
+                if lang in ("zh", "zh-cn", "zh-tw") or lang.startswith("zh"):
+                    return True, detected_langs
+        except Exception:
+            continue
+
+    if detected_langs:
+        return False, detected_langs
+    return True, []
+
+
 def _filter_cues_by_range(cues: list, start_sec: Optional[float], end_sec: Optional[float]) -> list:
     if not cues:
         return []
@@ -481,11 +528,13 @@ def fetch_captions(req: FetchRequest):
 
         # Kiểm tra danh sách ngôn ngữ phụ đề trước (KHÔNG tải video/audio)
         available_langs = []
+        video_duration = 0.0
         probe_failed = False
         try:
             probe_opts = {**base_opts, "skip_download": True}
             with yt_dlp.YoutubeDL(probe_opts) as ydl:
                 info = ydl.extract_info(url, download=False) or {}
+            video_duration = float(info.get("duration") or 0.0)
             subs = info.get("subtitles") or {}
             auto_subs = info.get("automatic_captions") or {}
             available_langs = sorted(
@@ -557,20 +606,21 @@ def fetch_captions(req: FetchRequest):
                     last_status = 429 if last_reason == "rate_limited" else (403 if last_reason in ("blocked_bot", "private") else 502)
 
                 if audio_path and os.path.exists(audio_path):
-                    segments, stt_info = whisper_model.transcribe(
-                        audio_path,
-                        vad_filter=True,
-                        beam_size=5,
-                    )
-                    detected_lang = str(getattr(stt_info, "language", "") or "").lower().strip()
-                    if detected_lang and not detected_lang.startswith("zh"):
+                    is_zh_audio, detected_langs = _detect_chinese_audio_via_samples(audio_path, tmpdir, video_duration)
+                    if not is_zh_audio:
                         return _error_response(
                             422,
                             "whisper_stt",
                             "non_chinese_audio",
-                            [detected_lang],
-                            f"Phát hiện ngôn ngữ không phải tiếng Trung ({detected_lang}).",
+                            detected_langs,
+                            f"Cả 2 đoạn mẫu (20% & 50%) đều không phải tiếng Trung ({', '.join(detected_langs)}).",
                         )
+                    segments, _ = whisper_model.transcribe(
+                        audio_path,
+                        language="zh",
+                        vad_filter=True,
+                        beam_size=5,
+                    )
                     cues = [
                         {"start": round(seg.start, 2), "end": round(seg.end, 2), "text": seg.text.strip()}
                         for seg in segments
