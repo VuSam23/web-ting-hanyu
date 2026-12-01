@@ -4,7 +4,7 @@
 - **Navbar & Views:** `#nav-home`, `#nav-video`, `#nav-focus`, `#nav-exam`, `#nav-grammar`, `#mobile-menu`, `switchView(view)`
 - **View 1 (`#view-home`):** Hero + Interactive Demo (`demoCues`, `switchDemoTab`, `checkDemoDictation`)
 - **View 2 (`#view-video` — Studio):**
-  - Header & Library: `#studio-lesson-pills` (`renderLessonPills`, `deduplicateCustomLessons`, `getAllLessons`), `#lib-scope-tabs` (`setVideoLibraryScope`), `#video-grid` (`renderVideoLibrary`)
+  - Header & Library: `#studio-lesson-pills` (`renderLessonPills`, `deduplicateCustomLessons`, `getAllLessons`), `#lib-scope-tabs` (`setVideoLibraryScope`), `#video-search-input` (`onVideoLibrarySearch`), `#video-sort-select` (`onVideoLibrarySort`), `#video-category-chips` (`setVideoLibraryCategory`), `#video-grid` (`renderVideoLibrary`), Community Cache-First (`fetchCommunityVideos`, `checkCommunityVideo`, `publishCommunityVideo`, `checkAndOpenCommunityHit`)
   - Left Player: `#yt-player-container`, `#bilibili-player-iframe`, `#local-video-player`, `#fallback-player-overlay`, `#studio-video-mask` (18% black mask), `#btn-speed-cycle` (0.75x/1x/1.25x), `#btn-player-gear` (`#player-gear-popover` sub-offset & auto-pause), `#studio-cue-pills` (`renderCuePills()`), `#studio-bottom-bar` (fixed thumb bar)
   - Tab 1 (`#panel-studio-sub`): `#toggle-tone-colors`, `#btn-studio-settings` (`#studio-hsk-standard` inside `#studio-settings-popover`), `#studio-subtitles-list`, `renderStudioSubtitles()`, `highlightAndScrollCue()`, `segmentChineseWords()`
   - Tab 2 (`#panel-studio-dictation`): `#dictation-slots-grid` (underlined `*` rounded cells), `#dc-tool-speak/hint/pinyin/vi` (>=44px), `#studio-dictation-input` (>=16px, IME guarded), `#btn-dictation-mode`, `renderDictationSlots()`, `checkStudioDictation()`, `hintOneWordDictation()`, `revealDictationSlot()`
@@ -21,11 +21,13 @@
 - `styles/dictation.css` (189L) & `styles/grammar.css` (203L): HanFlow-themed dictation slots & grammar cards
 
 ## backend/
-- `backend/main.py`: FastAPI server (`/api/translate`, health, YouTube transcript extraction)
+- `backend/main.py`: FastAPI server (`/api/translate`, `/api/videos`, health, YouTube transcript extraction)
+- `backend/community_store.py`: Community video shared store (`GET /api/videos`, `GET /api/videos/{video_id}`, `POST /api/videos`, JSON/Supabase persistence)
 - `backend/translate.py`: Gemini/backend translation & batching helper
 - `backend/requirements.txt`, `backend/Dockerfile`, `backend/start-backend.bat`
 
 ## qa/
 - `qa/test-player-sync.mjs`: Playwright E2E suite (YT controls=0, subtitle sync, offset, tones, Tingflow JSON export)
+- `qa/test-community-videos.mjs`: Playwright E2E suite (Community Video Library: Create Video A -> Save -> Paste Video A URL -> Instant Cache-First Open without AI)
 - `qa/validator.js`: Lesson schema validator
 - `qa/MANUAL_CHECKLIST.md`: Manual QA checklist

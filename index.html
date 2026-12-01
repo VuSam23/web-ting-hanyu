@@ -952,35 +952,62 @@
 
       <!-- Video Library Section (HSK 1 - HSK 6) -->
       <div class="pt-4 border-t border-gray-200">
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
-          <div>
-            <h3 class="text-xl font-bold text-gray-900">Kho Video Luyện Tiếng Trung (HSK 1 – HSK 6)</h3>
-            <div class="flex flex-wrap items-center gap-2 mt-1.5">
-              <button onclick="exportCurrentLessonJson()" class="px-3 py-1 rounded-lg bg-white border border-gray-300 hover:bg-gray-50 text-xs font-semibold text-gray-700 inline-flex items-center gap-1">
-                <i data-lucide="download" class="w-3.5 h-3.5 text-indigo-600"></i> Tải về tệp .JSON bài đang học
-              </button>
-              <label class="px-3 py-1 rounded-lg bg-white border border-gray-300 hover:bg-gray-50 text-xs font-semibold text-gray-700 inline-flex items-center gap-1 cursor-pointer">
-                <i data-lucide="upload" class="w-3.5 h-3.5 text-emerald-600"></i> Mở tệp .JSON từ máy
-                <input type="file" accept=".json" class="hidden" onchange="importLessonJsonFile(this)">
-              </label>
+        <div class="flex flex-col gap-4 mb-6">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <h3 class="text-xl font-bold text-gray-900">Kho Video Cộng Đồng & Thư Viện HSK (HSK 1 – HSK 6)</h3>
+              <div class="flex flex-wrap items-center gap-2 mt-1.5">
+                <button onclick="exportCurrentLessonJson()" class="px-3 py-1 rounded-lg bg-white border border-gray-300 hover:bg-gray-50 text-xs font-semibold text-gray-700 inline-flex items-center gap-1">
+                  <i data-lucide="download" class="w-3.5 h-3.5 text-indigo-600"></i> Tải về tệp .JSON bài đang học
+                </button>
+                <label class="px-3 py-1 rounded-lg bg-white border border-gray-300 hover:bg-gray-50 text-xs font-semibold text-gray-700 inline-flex items-center gap-1 cursor-pointer">
+                  <i data-lucide="upload" class="w-3.5 h-3.5 text-emerald-600"></i> Mở tệp .JSON từ máy
+                  <input type="file" accept=".json" class="hidden" onchange="importLessonJsonFile(this)">
+                </label>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <div class="inline-flex rounded-full bg-gray-200/70 p-0.5 mr-1" id="lib-scope-tabs">
+                <button onclick="setVideoLibraryScope('all')" class="lib-scope-btn px-2.5 py-1 rounded-full text-xs font-semibold bg-white text-indigo-600 shadow-xs" data-scope="all">Tất cả</button>
+                <button onclick="setVideoLibraryScope('community')" class="lib-scope-btn px-2.5 py-1 rounded-full text-xs font-semibold text-gray-600 hover:text-gray-900" data-scope="community">Cộng đồng</button>
+                <button onclick="setVideoLibraryScope('mine')" class="lib-scope-btn px-2.5 py-1 rounded-full text-xs font-semibold text-gray-600 hover:text-gray-900" data-scope="mine">Bài của tôi</button>
+                <button onclick="setVideoLibraryScope('samples')" class="lib-scope-btn px-2.5 py-1 rounded-full text-xs font-semibold text-gray-600 hover:text-gray-900" data-scope="samples">Thư viện mẫu</button>
+              </div>
+              <button onclick="filterVideos('all')" class="video-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-indigo-600 text-white">Tất cả</button>
+              <button onclick="filterVideos('HSK 1')" class="video-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-white border border-gray-200 text-gray-600 hover:bg-gray-100">HSK 1</button>
+              <button onclick="filterVideos('HSK 2')" class="video-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-white border border-gray-200 text-gray-600 hover:bg-gray-100">HSK 2</button>
+              <button onclick="filterVideos('HSK 3')" class="video-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-white border border-gray-200 text-gray-600 hover:bg-gray-100">HSK 3</button>
+              <button onclick="filterVideos('HSK 4')" class="video-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-white border border-gray-200 text-gray-600 hover:bg-gray-100">HSK 4</button>
+              <button onclick="filterVideos('HSK 5')" class="video-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-white border border-gray-200 text-gray-600 hover:bg-gray-100">HSK 5</button>
+              <button onclick="filterVideos('HSK 6')" class="video-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-white border border-gray-200 text-gray-600 hover:bg-gray-100">HSK 6</button>
             </div>
           </div>
-          <div class="flex flex-wrap items-center gap-1.5">
-            <div class="inline-flex rounded-full bg-gray-200/70 p-0.5 mr-1" id="lib-scope-tabs">
-              <button onclick="setVideoLibraryScope('all')" class="lib-scope-btn px-2.5 py-1 rounded-full text-xs font-semibold bg-white text-indigo-600 shadow-xs" data-scope="all">Tất cả</button>
-              <button onclick="setVideoLibraryScope('mine')" class="lib-scope-btn px-2.5 py-1 rounded-full text-xs font-semibold text-gray-600 hover:text-gray-900" data-scope="mine">Bài của tôi</button>
-              <button onclick="setVideoLibraryScope('samples')" class="lib-scope-btn px-2.5 py-1 rounded-full text-xs font-semibold text-gray-600 hover:text-gray-900" data-scope="samples">Thư viện mẫu</button>
+
+          <!-- Search + Sort + Category Filter Chips -->
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-white p-3 rounded-2xl border border-gray-200 shadow-xs">
+            <div class="flex items-center gap-2 flex-1 min-w-0">
+              <div class="relative flex-1 max-w-md">
+                <i data-lucide="search" class="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                <input id="video-search-input" type="text" oninput="onVideoLibrarySearch(this.value)" placeholder="Tìm video theo tiêu đề, mã YouTube, danh mục..." class="w-full pl-9 pr-3 py-1.5 rounded-xl border border-gray-200 bg-gray-50 text-xs sm:text-sm outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white">
+              </div>
+              <select id="video-sort-select" onchange="onVideoLibrarySort(this.value)" class="px-2.5 py-1.5 rounded-xl border border-gray-200 bg-gray-50 text-xs font-semibold text-gray-700 outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="newest">Mới nhất</option>
+                <option value="popular">Nghe nhiều nhất</option>
+              </select>
             </div>
-            <button onclick="filterVideos('all')" class="video-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-indigo-600 text-white">Tất cả</button>
-            <button onclick="filterVideos('HSK 1')" class="video-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-white border border-gray-200 text-gray-600 hover:bg-gray-100">HSK 1</button>
-            <button onclick="filterVideos('HSK 2')" class="video-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-white border border-gray-200 text-gray-600 hover:bg-gray-100">HSK 2</button>
-            <button onclick="filterVideos('HSK 3')" class="video-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-white border border-gray-200 text-gray-600 hover:bg-gray-100">HSK 3</button>
-            <button onclick="filterVideos('HSK 4')" class="video-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-white border border-gray-200 text-gray-600 hover:bg-gray-100">HSK 4</button>
-            <button onclick="filterVideos('HSK 5')" class="video-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-white border border-gray-200 text-gray-600 hover:bg-gray-100">HSK 5</button>
-            <button onclick="filterVideos('HSK 6')" class="video-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-white border border-gray-200 text-gray-600 hover:bg-gray-100">HSK 6</button>
+            <div id="video-category-chips" class="flex flex-wrap items-center gap-1.5">
+              <button onclick="setVideoLibraryCategory('Toàn bộ')" data-cat="Toàn bộ" class="video-cat-chip px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-900 text-white">Toàn bộ</button>
+              <button onclick="setVideoLibraryCategory('Mới bắt đầu')" data-cat="Mới bắt đầu" class="video-cat-chip px-2.5 py-1 rounded-full text-xs font-semibold bg-gray-100 text-gray-700 hover:bg-gray-200">Mới bắt đầu</button>
+              <button onclick="setVideoLibraryCategory('Podcast')" data-cat="Podcast" class="video-cat-chip px-2.5 py-1 rounded-full text-xs font-semibold bg-gray-100 text-gray-700 hover:bg-gray-200">Podcast</button>
+              <button onclick="setVideoLibraryCategory('Giao tiếp')" data-cat="Giao tiếp" class="video-cat-chip px-2.5 py-1 rounded-full text-xs font-semibold bg-gray-100 text-gray-700 hover:bg-gray-200">Giao tiếp</button>
+              <button onclick="setVideoLibraryCategory('Tin tức')" data-cat="Tin tức" class="video-cat-chip px-2.5 py-1 rounded-full text-xs font-semibold bg-gray-100 text-gray-700 hover:bg-gray-200">Tin tức</button>
+              <button onclick="setVideoLibraryCategory('Văn hóa')" data-cat="Văn hóa" class="video-cat-chip px-2.5 py-1 rounded-full text-xs font-semibold bg-gray-100 text-gray-700 hover:bg-gray-200">Văn hóa</button>
+              <button onclick="setVideoLibraryCategory('Phim & Anime')" data-cat="Phim & Anime" class="video-cat-chip px-2.5 py-1 rounded-full text-xs font-semibold bg-gray-100 text-gray-700 hover:bg-gray-200">Phim & Anime</button>
+              <button onclick="setVideoLibraryCategory('Khác')" data-cat="Khác" class="video-cat-chip px-2.5 py-1 rounded-full text-xs font-semibold bg-gray-100 text-gray-700 hover:bg-gray-200">Khác</button>
+            </div>
           </div>
         </div>
-        <div id="video-grid" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-5"></div>
+        <div id="video-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5"></div>
       </div>
     </div>
 
@@ -1425,7 +1452,19 @@
             </div>
           </div>
 
-          <div class="grid sm:grid-cols-2 gap-3">
+          <div class="grid sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-gray-700 mb-1">Danh mục nội dung</label>
+              <select id="import-category" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
+                <option value="Mới bắt đầu">Mới bắt đầu</option>
+                <option value="Podcast">Podcast</option>
+                <option value="Giao tiếp" selected>Giao tiếp</option>
+                <option value="Tin tức">Tin tức</option>
+                <option value="Văn hóa">Văn hóa</option>
+                <option value="Phim & Anime">Phim & Anime</option>
+                <option value="Khác">Khác</option>
+              </select>
+            </div>
             <div>
               <label class="block text-xs font-semibold text-gray-700 mb-1">Giai đoạn luyện nghe (1–4)</label>
               <select id="import-tingflow-stage" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
@@ -1509,6 +1548,12 @@
                 Thời lượng ước tính (phút, nếu >5p để chia lô):
                 <input id="yt-est-minutes" type="number" min="1" max="120" value="3" class="w-16 px-2 py-1 border border-gray-300 rounded-lg text-xs">
               </label>
+            </div>
+
+            <!-- Community Cache-First Hit Banner -->
+            <div id="yt-community-hit-banner" class="hidden p-3 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-900 text-xs font-semibold flex items-center gap-2">
+              <i data-lucide="sparkles" class="w-4 h-4 text-emerald-600 shrink-0"></i>
+              <span id="yt-community-hit-text">Video này đã có sẵn trong thư viện cộng đồng — mở ngay không cần tạo lại!</span>
             </div>
 
             <!-- YouTube Preview Box (Error 153 Safe) -->
@@ -3197,13 +3242,248 @@
       return Array.from(seen.values());
     }
 
+    const STORAGE_COMMUNITY_VIDEOS = 'hanflow_community_videos_v1';
+    const COMMUNITY_CATEGORIES = ['Toàn bộ', 'Mới bắt đầu', 'Podcast', 'Giao tiếp', 'Tin tức', 'Văn hóa', 'Phim & Anime', 'Khác'];
+    let communityVideosCache = [];
+    let lastCheckedCommunityVideoId = '';
+
+    function getLocalCommunityRecords() {
+      const raw = safeStorageGet(STORAGE_COMMUNITY_VIDEOS, []);
+      return Array.isArray(raw) ? raw.filter(r => r && r.video_id) : [];
+    }
+
+    function saveLocalCommunityRecord(payload) {
+      if (!payload || !payload.video_id) return null;
+      const list = getLocalCommunityRecords();
+      const idx = list.findIndex(r => r.video_id === payload.video_id);
+      if (idx >= 0) {
+        const existing = { ...list[idx], plays_count: Math.max(1, Number(list[idx].plays_count || 1)) + 1 };
+        list[idx] = existing;
+        safeStorageSet(STORAGE_COMMUNITY_VIDEOS, list);
+        return existing;
+      }
+      const cues = Array.isArray(payload.cues) ? payload.cues : [];
+      const dur = Number(payload.duration_sec) || (cues.length ? Number(cues[cues.length - 1].end || 0) : 0);
+      const record = {
+        video_id: payload.video_id,
+        title: payload.title || `Bài học YouTube (${payload.video_id})`,
+        thumbnail_url: payload.thumbnail_url || `https://i.ytimg.com/vi/${payload.video_id}/hqdefault.jpg`,
+        duration_sec: Math.round(dur * 100) / 100,
+        hsk_level: payload.hsk_level || 'HSK 3',
+        category: payload.category || 'Khác',
+        plays_count: Math.max(1, Number(payload.plays_count || 1)),
+        created_at: Number(payload.created_at) || Date.now(),
+        cues
+      };
+      list.unshift(record);
+      safeStorageSet(STORAGE_COMMUNITY_VIDEOS, list);
+      return record;
+    }
+
+    function upsertCommunityCache(record) {
+      if (!record || !record.video_id) return;
+      const idx = communityVideosCache.findIndex(r => r.video_id === record.video_id);
+      if (idx >= 0) communityVideosCache[idx] = record;
+      else communityVideosCache.unshift(record);
+      const localList = getLocalCommunityRecords();
+      const lIdx = localList.findIndex(r => r.video_id === record.video_id);
+      if (lIdx >= 0) localList[lIdx] = record;
+      else localList.unshift(record);
+      safeStorageSet(STORAGE_COMMUNITY_VIDEOS, localList);
+    }
+
+    function communityRecordToLesson(rec) {
+      const cues = Array.isArray(rec.cues) ? rec.cues : [];
+      const dur = Number(rec.duration_sec) || (cues.length ? Number(cues[cues.length - 1].end || 0) : 0);
+      return {
+        id: `community-${rec.video_id}`,
+        video_id: rec.video_id,
+        youtubeId: rec.video_id,
+        sourceType: 'youtube',
+        lang: 'zh',
+        level: rec.hsk_level || 'HSK 3',
+        hsk_level: rec.hsk_level || 'HSK 3',
+        category: rec.category || 'Khác',
+        thumbnail_url: rec.thumbnail_url || `https://i.ytimg.com/vi/${rec.video_id}/hqdefault.jpg`,
+        duration: dur,
+        duration_sec: dur,
+        plays_count: Math.max(1, Number(rec.plays_count || 1)),
+        createdAt: Number(rec.created_at) || Date.now(),
+        title: rec.title || `Bài học YouTube (${rec.video_id})`,
+        isCommunity: true,
+        cues
+      };
+    }
+
+    async function fetchCommunityVideos(filters = {}) {
+      const params = new URLSearchParams();
+      if (filters.category && filters.category !== 'Toàn bộ') params.set('category', filters.category);
+      if (filters.hsk_level && filters.hsk_level !== 'all') params.set('hsk_level', filters.hsk_level);
+      if (filters.q) params.set('q', filters.q);
+      if (filters.sort) params.set('sort', filters.sort);
+
+      try {
+        const ctrl = new AbortController();
+        const tid = setTimeout(() => ctrl.abort(), 3500);
+        const resp = await fetch(`${getBackendUrl()}/api/videos?${params.toString()}`, { signal: ctrl.signal });
+        clearTimeout(tid);
+        if (resp.ok) {
+          const data = await resp.json().catch(() => ({}));
+          if (data?.ok && Array.isArray(data.items)) {
+            if (!filters.category && !filters.hsk_level && !filters.q) {
+              communityVideosCache = data.items;
+              if (data.items.length) {
+                const merged = [...data.items];
+                for (const loc of getLocalCommunityRecords()) {
+                  if (!merged.some(m => m.video_id === loc.video_id)) merged.push(loc);
+                }
+                safeStorageSet(STORAGE_COMMUNITY_VIDEOS, merged);
+              }
+            }
+            return data.items;
+          }
+        }
+      } catch (_) {}
+
+      const local = getLocalCommunityRecords();
+      if (!communityVideosCache.length && local.length) communityVideosCache = local;
+      return local;
+    }
+
+    async function checkCommunityVideo(videoId) {
+      if (!videoId) return null;
+      try {
+        const ctrl = new AbortController();
+        const tid = setTimeout(() => ctrl.abort(), 3500);
+        const resp = await fetch(`${getBackendUrl()}/api/videos/${encodeURIComponent(videoId)}`, { signal: ctrl.signal });
+        clearTimeout(tid);
+        if (resp.ok) {
+          const data = await resp.json().catch(() => ({}));
+          if (data?.ok && data?.exists && data?.video) {
+            upsertCommunityCache(data.video);
+            return data.video;
+          }
+        }
+      } catch (_) {}
+
+      const localHit = getLocalCommunityRecords().find(r => r.video_id === videoId)
+        || communityVideosCache.find(r => r.video_id === videoId);
+      return localHit || null;
+    }
+
+    async function publishCommunityVideo(lesson) {
+      const videoId = lesson?.youtubeId || lesson?.video_id || '';
+      if (!videoId || !Array.isArray(lesson?.cues) || !lesson.cues.length) return null;
+      const payload = {
+        video_id: videoId,
+        title: lesson.title || `Bài học YouTube (${videoId})`,
+        thumbnail_url: lesson.thumbnail_url || `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
+        duration_sec: Number(lesson.duration || lesson.duration_sec || lesson.cues[lesson.cues.length - 1]?.end || 0),
+        hsk_level: lesson.level || lesson.hsk_level || 'HSK 3',
+        category: lesson.category || 'Khác',
+        cues: lesson.cues.map(c => ({
+          start: Number(c.start) || 0,
+          end: Number(c.end) || 1,
+          text: String(c.text || '').trim(),
+          phonetic: String(c.phonetic || ''),
+          translation: String(c.translation || '')
+        }))
+      };
+      const localSaved = saveLocalCommunityRecord(payload);
+      if (localSaved) upsertCommunityCache(localSaved);
+
+      try {
+        const ctrl = new AbortController();
+        const tid = setTimeout(() => ctrl.abort(), 6000);
+        const resp = await fetch(`${getBackendUrl()}/api/videos`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+          signal: ctrl.signal
+        });
+        clearTimeout(tid);
+        if (resp.ok) {
+          const data = await resp.json().catch(() => ({}));
+          if (data?.ok && data?.video) {
+            upsertCommunityCache(data.video);
+            return data.video;
+          }
+        }
+      } catch (_) {}
+      return localSaved;
+    }
+
+    async function incrementCommunityPlayCount(videoId) {
+      if (!videoId) return;
+      saveLocalCommunityRecord({ video_id: videoId });
+      try {
+        const ctrl = new AbortController();
+        const tid = setTimeout(() => ctrl.abort(), 3500);
+        const resp = await fetch(`${getBackendUrl()}/api/videos`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ video_id: videoId, cues: [] }),
+          signal: ctrl.signal
+        });
+        clearTimeout(tid);
+        if (resp.ok) {
+          const data = await resp.json().catch(() => ({}));
+          if (data?.ok && data?.video) upsertCommunityCache(data.video);
+        }
+      } catch (_) {}
+    }
+
+    function openCommunityVideoRecord(rec) {
+      if (!rec || !rec.video_id) return null;
+      upsertCommunityCache(rec);
+      const lesson = communityRecordToLesson(rec);
+      const existingInAll = getAllLessons().find(l => (l.youtubeId || l.video_id) === rec.video_id);
+      const targetId = existingInAll ? existingInAll.id : lesson.id;
+      renderLessonPills();
+      renderVideoLibrary(videoLibraryLevel);
+      loadLessonIntoStudio(targetId);
+      return lesson;
+    }
+
     function getAllLessons() {
       const raw = safeStorageGet(STORAGE_CUSTOM_LESSONS, []);
       const custom = deduplicateCustomLessons(raw);
       if (custom.length !== raw.length) {
         safeStorageSet(STORAGE_CUSTOM_LESSONS, custom);
       }
-      return [...BUILTIN_LESSONS, ...custom];
+      const communitySrc = communityVideosCache.length ? communityVideosCache : getLocalCommunityRecords();
+      const communityLessons = communitySrc.map(communityRecordToLesson);
+
+      const merged = [];
+      const ytIndexMap = new Map();
+      const pushOrMerge = (lesson) => {
+        const ytId = lesson.youtubeId || lesson.video_id || '';
+        if (ytId && ytIndexMap.has(ytId)) {
+          const idx = ytIndexMap.get(ytId);
+          const prev = merged[idx];
+          merged[idx] = {
+            ...prev,
+            category: lesson.category || prev.category || 'Khác',
+            thumbnail_url: lesson.thumbnail_url || prev.thumbnail_url || `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg`,
+            plays_count: Math.max(Number(prev.plays_count || 1), Number(lesson.plays_count || 1)),
+            isCommunity: Boolean(prev.isCommunity || lesson.isCommunity),
+            isCustom: Boolean(prev.isCustom || lesson.isCustom)
+          };
+          return;
+        }
+        if (ytId) ytIndexMap.set(ytId, merged.length);
+        merged.push(lesson);
+      };
+
+      BUILTIN_LESSONS.forEach(l => pushOrMerge({
+        ...l,
+        category: l.category || 'Giao tiếp',
+        plays_count: l.plays_count || 120,
+        thumbnail_url: l.youtubeId ? `https://i.ytimg.com/vi/${l.youtubeId}/hqdefault.jpg` : ''
+      }));
+      custom.forEach(pushOrMerge);
+      communityLessons.forEach(pushOrMerge);
+      return merged;
     }
 
     // ==================== MULTI-SOURCE VIDEO STUDIO ENGINE ====================
@@ -3239,6 +3519,10 @@
       renderLessonPills();
       renderVideoLibrary('all');
       loadLessonIntoStudio(currentLesson.id);
+      fetchCommunityVideos().then(() => {
+        renderLessonPills();
+        renderVideoLibrary(videoLibraryLevel);
+      });
       if (!syncTimer) {
         syncTimer = setInterval(syncPlaybackTick, 50);
       }
@@ -3310,6 +3594,9 @@
 
     let videoLibraryScope = 'all';
     let videoLibraryLevel = 'all';
+    let videoLibraryCategory = 'Toàn bộ';
+    let videoLibraryQuery = '';
+    let videoLibrarySort = 'newest';
 
     function setVideoLibraryScope(scope) {
       videoLibraryScope = scope || 'all';
@@ -3320,52 +3607,91 @@
       renderVideoLibrary(videoLibraryLevel);
     }
 
+    function setVideoLibraryCategory(category) {
+      videoLibraryCategory = category || 'Toàn bộ';
+      document.querySelectorAll('.video-cat-chip').forEach(btn => {
+        const active = btn.dataset.cat === videoLibraryCategory;
+        btn.className = `video-cat-chip px-2.5 py-1 rounded-full text-xs font-semibold ${active ? 'bg-slate-900 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`;
+      });
+      renderVideoLibrary(videoLibraryLevel);
+    }
+
+    function onVideoLibrarySearch(val) {
+      videoLibraryQuery = String(val || '').trim().toLowerCase();
+      renderVideoLibrary(videoLibraryLevel);
+    }
+
+    function onVideoLibrarySort(val) {
+      videoLibrarySort = val || 'newest';
+      renderVideoLibrary(videoLibraryLevel);
+    }
+
     function renderVideoLibrary(filterLevel) {
       videoLibraryLevel = filterLevel || 'all';
       const grid = document.getElementById('video-grid');
+      if (!grid) return;
       const all = getAllLessons().filter(l => {
         if (videoLibraryScope === 'mine' && !l.isCustom) return false;
-        if (videoLibraryScope === 'samples' && l.isCustom) return false;
-        return videoLibraryLevel === 'all' || l.level === videoLibraryLevel;
+        if (videoLibraryScope === 'samples' && (l.isCustom || l.isCommunity)) return false;
+        if (videoLibraryScope === 'community' && !l.isCommunity) return false;
+        if (videoLibraryLevel !== 'all' && (l.level || l.hsk_level) !== videoLibraryLevel) return false;
+        if (videoLibraryCategory && videoLibraryCategory !== 'Toàn bộ') {
+          const cat = (l.category || 'Khác').toLowerCase();
+          if (cat !== videoLibraryCategory.toLowerCase()) return false;
+        }
+        if (videoLibraryQuery) {
+          const hay = `${l.title || ''} ${l.youtubeId || l.video_id || ''} ${l.category || ''} ${l.level || ''}`.toLowerCase();
+          if (!hay.includes(videoLibraryQuery)) return false;
+        }
+        return true;
       });
+
+      if (videoLibrarySort === 'popular') {
+        all.sort((a, b) => (Number(b.plays_count || 1) - Number(a.plays_count || 1)) || (Number(b.createdAt || 0) - Number(a.createdAt || 0)));
+      } else {
+        all.sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
+      }
+
       document.querySelectorAll('.video-filter-btn').forEach(btn => {
         const isMatch = btn.getAttribute('onclick').includes(`'${videoLibraryLevel}'`);
         btn.className = `video-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold ${isMatch ? 'bg-indigo-600 text-white' : 'bg-white border border-gray-200 text-gray-600 hover:bg-gray-100'}`;
       });
       if (!all.length) {
-        grid.innerHTML = '<div class="col-span-full p-6 rounded-2xl bg-white border border-gray-200 text-center text-sm text-gray-500">Chưa có bài học nào trong mục này.</div>';
+        grid.innerHTML = '<div class="col-span-full p-6 rounded-2xl bg-white border border-gray-200 text-center text-sm text-gray-500">Chưa có bài học nào khớp bộ lọc hiện tại.</div>';
         return;
       }
       grid.innerHTML = all.map(l => {
-        const lvl = l.level || 'HSK 3';
+        const lvl = l.level || l.hsk_level || 'HSK 3';
         const theme = HSK_CARD_THEMES[lvl] || HSK_CARD_THEMES['HSK 3'];
-        const srcTag = l.sourceType === 'bilibili' ? 'Bilibili' : l.sourceType === 'local' ? 'File cục bộ' : 'YouTube';
-        const pct = getLessonCompletionPct(l.id, l.cues.length);
+        const ytId = l.youtubeId || l.video_id || '';
+        const thumbUrl = l.thumbnail_url || (ytId ? `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg` : '');
+        const category = l.category || 'Khác';
+        const playsCount = Math.max(1, Number(l.plays_count || 1));
+        const durSec = Number(l.duration_sec || l.duration || (l.cues?.length ? l.cues[l.cues.length - 1].end : 0));
+        const pct = getLessonCompletionPct(l.id, (l.cues || []).length);
         return `
-          <div onclick="loadLessonIntoStudio('${l.id}'); window.scrollTo({top: 0, behavior: 'smooth'})" class="bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-xs hover:shadow-md hover:border-indigo-300 transition-all cursor-pointer group">
+          <div onclick="loadLessonIntoStudio('${escapeHtml(l.id)}'); window.scrollTo({top: 0, behavior: 'smooth'})" class="video-library-card bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-xs hover:shadow-md hover:border-indigo-300 transition-all cursor-pointer group">
             <div class="relative aspect-video bg-gradient-to-br ${theme.grad} overflow-hidden flex items-center justify-center">
-              <svg class="absolute inset-0 w-full h-full opacity-20 pointer-events-none" viewBox="0 0 320 180" fill="none">
-                <circle cx="260" cy="40" r="65" stroke="white" stroke-width="1.5" stroke-dasharray="5 5"/>
-                <circle cx="50" cy="150" r="45" stroke="white" stroke-width="1"/>
-              </svg>
               <span class="text-6xl font-extrabold text-white/25 group-hover:scale-110 transition-transform duration-300 select-none">${theme.char}</span>
-              <span class="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-lg bg-white/95 text-slate-900 text-xs font-extrabold shadow-sm">${lvl}</span>
+              ${thumbUrl ? `<img src="${escapeHtml(thumbUrl)}" alt="${escapeHtml(l.title)}" loading="lazy" onerror="this.style.display='none'" class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">` : ''}
+              <span class="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-lg bg-white/95 text-slate-900 text-xs font-extrabold shadow-sm">${escapeHtml(lvl)}</span>
+              <span class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-md bg-black/75 text-white text-[11px] font-mono font-bold">${formatTime(durSec)}</span>
               <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent flex items-end justify-between p-3">
-                <span class="px-2 py-0.5 rounded bg-black/50 text-white text-[11px] font-semibold">${l.cues.length} câu • ${formatTime(l.duration)}</span>
-                <span class="px-2 py-0.5 rounded bg-white/20 backdrop-blur text-white text-[10px] font-bold">${srcTag}</span>
+                <span class="px-2 py-0.5 rounded bg-black/55 text-white text-[11px] font-semibold inline-flex items-center gap-1"><i data-lucide="headphones" class="w-3 h-3"></i> ${playsCount} lượt nghe</span>
+                <span class="px-2 py-0.5 rounded bg-white/20 backdrop-blur text-white text-[10px] font-bold">${escapeHtml(category)}</span>
               </div>
             </div>
             <div class="p-4 space-y-1.5">
               <div class="flex items-center justify-between text-[11px]">
-                <span class="font-bold text-indigo-600 uppercase">🇨🇳 ${lvl}</span>
-                <span class="font-semibold text-emerald-600">${pct}% hoàn thành</span>
+                <span class="font-bold text-indigo-600 uppercase">🇨🇳 ${escapeHtml(lvl)} • ${escapeHtml(category)}</span>
+                <span class="font-semibold text-emerald-600">${pct}%</span>
               </div>
-              <h4 class="font-bold text-sm text-gray-900 line-clamp-2">${l.title}</h4>
+              <h4 class="font-bold text-sm text-gray-900 line-clamp-2">${escapeHtml(l.title)}</h4>
             </div>
           </div>
         `;
       }).join('');
-      lucide.createIcons();
+      if (window.lucide) lucide.createIcons();
     }
     function filterVideos(level) { renderVideoLibrary(level); }
 
@@ -4708,6 +5034,9 @@
     function openImportSrtModal() {
       clearImportError();
       setPipelineProgress(false);
+      lastCheckedCommunityVideoId = '';
+      const hitBanner = document.getElementById('yt-community-hit-banner');
+      if (hitBanner) hitBanner.classList.add('hidden');
       wizardStep = 1;
       const backendInput = document.getElementById('wiz-backend-url');
       if (backendInput) backendInput.value = getBackendUrl();
@@ -4752,22 +5081,42 @@
       if (tab === 'D') { importSourceMode = 'bilibili'; }
     }
 
+    async function checkAndOpenCommunityHit(videoId) {
+      if (!videoId || videoId === lastCheckedCommunityVideoId) return false;
+      lastCheckedCommunityVideoId = videoId;
+      const hit = await checkCommunityVideo(videoId);
+      if (!hit) return false;
+      const banner = document.getElementById('yt-community-hit-banner');
+      if (banner) banner.classList.remove('hidden');
+      showToast('Video này đã có sẵn trong thư viện cộng đồng — mở ngay không cần tạo lại!');
+      incrementCommunityPlayCount(videoId);
+      openCommunityVideoRecord(hit);
+      closeImportSrtModal();
+      return true;
+    }
+
     // --- YouTube Preview (Decoupled from Script Extraction + Error 153 Safe) ---
     function onYouTubeUrlPreview(val) {
       const id = extractYouTubeId(val);
       const box = document.getElementById('yt-preview-box');
       const wrap = document.getElementById('yt-preview-iframe-wrap');
       const fallback = document.getElementById('yt-blocked-fallback');
+      const hitBanner = document.getElementById('yt-community-hit-banner');
       if (!id) {
+        lastCheckedCommunityVideoId = '';
+        if (hitBanner) hitBanner.classList.add('hidden');
         box.classList.add('hidden');
         return;
       }
+      if (hitBanner) hitBanner.classList.add('hidden');
       box.classList.remove('hidden');
       wrap.classList.remove('hidden');
       fallback.classList.add('hidden');
       document.getElementById('yt-preview-id').textContent = id;
       document.getElementById('yt-open-external').href = `https://www.youtube.com/watch?v=${id}`;
       importSourceMode = 'youtube';
+
+      checkAndOpenCommunityHit(id);
 
       const slot = document.getElementById('yt-preview-player-slot');
       slot.innerHTML = `<iframe id="yt-preview-iframe" class="w-full h-full border-0" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media" allowfullscreen src="https://www.youtube.com/embed/${id}?enablejsapi=1"></iframe>`;
@@ -5113,6 +5462,11 @@
       geminiUserAborted = false;
       const ytUrl = document.getElementById('import-yt-url').value.trim();
       const videoId = extractYouTubeId(ytUrl);
+      if (videoId) {
+        lastCheckedCommunityVideoId = '';
+        const hit = await checkAndOpenCommunityHit(videoId);
+        if (hit) return true;
+      }
       if (!videoId) {
         showImportError('<strong>Link YouTube chưa hợp lệ:</strong> Vui lòng dán link YouTube chuẩn.<br><em>Cách khắc phục:</em> 1) Kiểm tra lại đường dẫn YouTube; 2) Hoặc chuyển sang Phương án B/C (tệp cục bộ) hoặc Phương án D (dán thủ công).');
         if (autoCascade) { switchStep1Tab('C'); }
@@ -5383,12 +5737,20 @@
       clearImportError();
       const ytUrl = document.getElementById('import-yt-url').value.trim();
       const videoId = extractYouTubeId(ytUrl);
+      if (videoId) {
+        lastCheckedCommunityVideoId = '';
+        const hit = await checkAndOpenCommunityHit(videoId);
+        if (hit) return true;
+      }
       if (!videoId) {
         if (!autoCascade) {
           showImportError('<strong>Link YouTube chưa hợp lệ:</strong> Vui lòng dán link YouTube chuẩn trước khi gọi Backend.');
         }
         return false;
       }
+
+      lastCheckedCommunityVideoId = '';
+      if (await checkAndOpenCommunityHit(videoId)) return true;
 
       const backendUrl = getBackendUrl();
       setPipelineProgress(true, 15, 'Đang đánh thức máy chủ Render (mất ~45s lần đầu)...');
@@ -6178,7 +6540,7 @@
       if (labelEl) labelEl.textContent = 'Ghi Script bằng Mic (zh-CN)';
     }
 
-    function saveImportedLesson() {
+    async function saveImportedLesson() {
       clearImportError();
       const validCues = editableCues.filter(c => c.text && c.text.trim());
       if (!validCues.length) {
@@ -6188,6 +6550,7 @@
 
       const title = document.getElementById('import-title').value.trim() || defaultUniqueLessonTitle();
       const level = document.getElementById('import-hsk-level').value;
+      const category = document.getElementById('import-category')?.value || 'Khác';
       const stage = parseInt(document.getElementById('import-tingflow-stage')?.value || '2', 10) || 2;
       const recommended_speed = Number(document.getElementById('import-recommended-speed')?.value || '1.0') || 1.0;
       const newId = 'custom-' + Date.now();
@@ -6200,22 +6563,30 @@
       else if (pendingLocalFileObj) finalSource = 'local';
       else finalSource = 'youtube';
 
+      const durSec = validCues[validCues.length - 1].end;
       const newLesson = {
         id: newId,
         createdAt: Date.now(),
         lang: 'zh',
         level,
+        hsk_level: level,
+        category,
         stage,
         recommended_speed,
         sourceType: finalSource,
         title,
-        duration: validCues[validCues.length - 1].end,
+        duration: durSec,
+        duration_sec: durSec,
+        plays_count: 1,
         isCustom: true,
         cues: validCues
       };
 
       if (finalSource === 'youtube') {
-        newLesson.youtubeId = extractYouTubeId(ytVal) || '9bZkp7q19f0';
+        const ytId = extractYouTubeId(ytVal) || '9bZkp7q19f0';
+        newLesson.youtubeId = ytId;
+        newLesson.video_id = ytId;
+        newLesson.thumbnail_url = `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg`;
       } else if (finalSource === 'bilibili') {
         newLesson.bvid = extractBilibiliId(biliVal);
       } else if (finalSource === 'local') {
@@ -6226,11 +6597,15 @@
       custom.push(newLesson);
       safeStorageSet(STORAGE_CUSTOM_LESSONS, custom);
 
+      if (finalSource === 'youtube' && extractYouTubeId(ytVal)) {
+        await publishCommunityVideo(newLesson);
+      }
+
       closeImportSrtModal();
       renderLessonPills();
       renderVideoLibrary('all');
       loadLessonIntoStudio(newLesson.id);
-      showToast(`Đã lưu bài học "${title}" (${validCues.length} câu)!`);
+      showToast(`Đã lưu bài học "${title}" (${validCues.length} câu) & chia sẻ lên kho cộng đồng!`);
     }
 
     function formatTime(sec) {

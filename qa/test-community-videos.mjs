@@ -1,0 +1,242 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import http from 'node:http';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+let playwright;
+try {
+  playwright = require('playwright');
+} catch {
+  playwright = require('d:/Project/chinese-listening-training/node_modules/playwright');
+}
+
+const ROOT_DIR = path.resolve('d:/Project/ting-chinese');
+
+function startStaticServer(rootDir) {
+  return new Promise((resolve) => {
+    const server = http.createServer((req, res) => {
+      const reqPath = (req.url || '/').split('?')[0];
+      const rel = reqPath === '/' ? 'index.html' : reqPath.replace(/^\/+/, '');
+      const fullPath = path.join(rootDir, rel);
+      if (fs.existsSync(fullPath) && fs.statSync(fullPath).isFile()) {
+        const ext = path.extname(fullPath);
+        const ct = ext === '.html'
+          ? 'text/html; charset=utf-8'
+          : ext === '.js'
+          ? 'application/javascript; charset=utf-8'
+          : ext === '.css'
+          ? 'text/css; charset=utf-8'
+          : ext === '.json'
+          ? 'application/json; charset=utf-8'
+          : 'application/octet-stream';
+        res.writeHead(200, { 'Content-Type': ct });
+        fs.createReadStream(fullPath).pipe(res);
+      } else {
+        res.writeHead(404);
+        res.end('Not found');
+      }
+    });
+    server.listen(0, '127.0.0.1', () => {
+      const addr = server.address();
+      resolve({ server, url: `http://127.0.0.1:${addr.port}` });
+    });
+  });
+}
+
+function startMockCommunityBackend() {
+  const store = new Map();
+  let aiFetchCount = 0;
+
+  return new Promise((resolve) => {
+    const server = http.createServer((req, res) => {
+      res.setHeader('Access-Control-Allow-Origin', '*');
+      res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+      res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+      if (req.method === 'OPTIONS') {
+        res.writeHead(204);
+        res.end();
+        return;
+      }
+
+      const urlObj = new URL(req.url || '/', 'http://127.0.0.1');
+      const pathname = urlObj.pathname;
+
+      if (req.method === 'GET' && pathname === '/health') {
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ status: 'ok' }));
+        return;
+      }
+
+      if (req.method === 'GET' && pathname === '/api/videos') {
+        const items = Array.from(store.values());
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ ok: true, items, total: items.length }));
+        return;
+      }
+
+      if (req.method === 'GET' && pathname.startsWith('/api/videos/')) {
+        const vid = decodeURIComponent(pathname.slice('/api/videos/'.length));
+        const found = store.get(vid);
+        if (!found) {
+          res.writeHead(404, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ ok: false, exists: false, detail: 'Video not found' }));
+          return;
+        }
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ ok: true, exists: true, video: found }));
+        return;
+      }
+
+      let bodyRaw = '';
+      req.on('data', (chunk) => { bodyRaw += chunk; });
+      req.on('end', () => {
+        const body = bodyRaw ? JSON.parse(bodyRaw) : {};
+
+        if (req.method === 'POST' && pathname === '/api/fetch-captions') {
+          aiFetchCount += 1;
+          res.writeHead(200, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({
+            ok: true,
+            source: 'youtube_cc',
+            cues: [
+              { start: 0.0, end: 3.5, text: '大家好，欢迎收听中文播客。' },
+              { start: 3.5, end: 8.2, text: '今天我们聊聊怎么练习汉语听力。' }
+            ]
+          }));
+          return;
+        }
+
+        if (req.method === 'POST' && pathname === '/api/videos') {
+          const vid = String(body.video_id || '').trim();
+          if (store.has(vid)) {
+            const existing = store.get(vid);
+            existing.plays_count += 1;
+            store.set(vid, existing);
+            res.writeHead(200, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({ ok: true, created: false, duplicate: true, video: existing }));
+            return;
+          }
+          const rec = {
+            video_id: vid,
+            title: body.title || `Video ${vid}`,
+            thumbnail_url: body.thumbnail_url || `https://i.ytimg.com/vi/${vid}/hqdefault.jpg`,
+            duration_sec: body.duration_sec || 8.2,
+            hsk_level: body.hsk_level || 'HSK 3',
+            category: body.category || 'Khác',
+            plays_count: 1,
+            created_at: Date.now(),
+            cues: body.cues || []
+          };
+          store.set(vid, rec);
+          res.writeHead(200, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ ok: true, created: true, duplicate: false, video: rec }));
+          return;
+        }
+
+        res.writeHead(404);
+        res.end('Not found');
+      });
+    });
+
+    server.listen(0, '127.0.0.1', () => {
+      const addr = server.address();
+      resolve({
+        server,
+        url: `http://127.0.0.1:${addr.port}`,
+        getAiFetchCount: () => aiFetchCount,
+        getStore: () => store
+      });
+    });
+  });
+}
+
+async function main() {
+  const staticSrv = await startStaticServer(ROOT_DIR);
+  const backendSrv = await startMockCommunityBackend();
+  const browser = await playwright.chromium.launch({ headless: true });
+
+  try {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    const page = await context.newPage();
+
+    await page.addInitScript((backendUrl) => {
+      localStorage.setItem('hanflow_backend_url', JSON.stringify(backendUrl));
+    }, backendSrv.url);
+
+    await page.goto(staticSrv.url, { waitUntil: 'domcontentloaded' });
+    await page.click('#nav-video');
+    await page.waitForSelector('#video-grid');
+
+    // 1. Open Create Lesson Wizard and create Video A (dQw4w9WgXcQ)
+    await page.evaluate(() => openImportSrtModal());
+    await page.waitForSelector('#import-srt-modal:not(.hidden)');
+    await page.fill('#import-title', 'Podcast Luyện Nghe HSK 2');
+    await page.selectOption('#import-hsk-level', 'HSK 2');
+    await page.selectOption('#import-category', 'Podcast');
+
+    // Paste Video A URL (not in community yet)
+    await page.fill('#import-yt-url', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ');
+    await page.waitForTimeout(250);
+
+    // Click Backend fetch captions -> AI/backend called once
+    await page.click('#btn-method-backend');
+    await page.waitForSelector('#wiz-step-2:not(.hidden)', { timeout: 8000 });
+    assert.equal(backendSrv.getAiFetchCount(), 1, 'First creation should call caption extraction once');
+
+    // Save lesson -> publishes to community store
+    await page.evaluate(() => saveImportedLesson());
+    await page.waitForSelector('#import-srt-modal', { state: 'hidden', timeout: 5000 });
+
+    const savedRec = backendSrv.getStore().get('dQw4w9WgXcQ');
+    assert.ok(savedRec, 'Video A should be saved to community store');
+    assert.equal(savedRec.title, 'Podcast Luyện Nghe HSK 2');
+    assert.equal(savedRec.category, 'Podcast');
+    assert.equal(savedRec.hsk_level, 'HSK 2');
+    assert.equal(savedRec.plays_count, 1);
+
+    // 2. Verify Community Library Card, Thumbnail, Search & Category Chips
+    const cardHtml = await page.locator('#video-grid').innerHTML();
+    assert.ok(cardHtml.includes('https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg'), 'Card should render YouTube thumbnail');
+    assert.ok(cardHtml.includes('Podcast Luyện Nghe HSK 2'), 'Card should render title');
+    assert.ok(cardHtml.includes('Podcast'), 'Card should render category');
+
+    await page.click('#video-category-chips button[data-cat="Podcast"]');
+    const podcastCards = await page.locator('#video-grid .video-library-card').count();
+    assert.ok(podcastCards >= 1, 'Podcast filter should include Video A');
+
+    await page.fill('#video-search-input', 'dQw4w9WgXcQ');
+    const searchCards = await page.locator('#video-grid .video-library-card').count();
+    assert.equal(searchCards, 1, 'Search by video_id should match Video A');
+
+    // 3. Paste Video A URL again -> Cache-First instant open without calling AI!
+    await page.evaluate(() => openImportSrtModal());
+    await page.waitForSelector('#import-srt-modal:not(.hidden)');
+    await page.fill('#import-yt-url', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ');
+
+    await page.waitForSelector('#import-srt-modal', { state: 'hidden', timeout: 5000 });
+    const toastText = await page.locator('#toast-msg').textContent();
+    assert.ok(
+      toastText.includes('Video này đã có sẵn trong thư viện cộng đồng — mở ngay không cần tạo lại!'),
+      `Expected cache-hit toast, got: ${toastText}`
+    );
+
+    assert.equal(backendSrv.getAiFetchCount(), 1, 'Duplicate URL must NOT call AI/caption extraction again');
+    await page.waitForTimeout(300);
+    const updatedRec = backendSrv.getStore().get('dQw4w9WgXcQ');
+    assert.equal(updatedRec.plays_count, 2, 'Duplicate hit should increment plays_count without overwriting data');
+    assert.equal(updatedRec.title, 'Podcast Luyện Nghe HSK 2', 'Title must not be overwritten');
+
+    console.log('PASS: Community Video Library & Cache-First E2E test passed!');
+  } finally {
+    await browser.close();
+    staticSrv.server.close();
+    backendSrv.server.close();
+  }
+}
+
+main().catch((err) => {
+  console.error('FAIL:', err);
+  process.exit(1);
+});

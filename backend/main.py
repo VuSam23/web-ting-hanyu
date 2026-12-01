@@ -9,6 +9,7 @@ from pydantic import BaseModel
 from faster_whisper import WhisperModel
 import yt_dlp
 from translate import router as translate_router
+from community_store import router as community_router
 
 try:
     from youtube_transcript_api import YouTubeTranscriptApi
@@ -44,6 +45,7 @@ app.add_middleware(
 )
 
 app.include_router(translate_router)
+app.include_router(community_router)
 
 # Tải sẵn mô hình Whisper nhỏ gọn (tự động dùng CPU int8 hoặc GPU nếu có)
 whisper_model = WhisperModel("tiny", device="cpu", compute_type="int8")
