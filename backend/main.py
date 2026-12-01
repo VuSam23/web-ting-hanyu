@@ -1,8 +1,9 @@
 import os
 import re
 import json
+import subprocess
 import tempfile
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
@@ -10,6 +11,7 @@ from faster_whisper import WhisperModel
 import yt_dlp
 from translate import router as translate_router
 from community_store import router as community_router
+from rate_limit import check_ip_rate_limit
 
 try:
     from youtube_transcript_api import YouTubeTranscriptApi
@@ -40,8 +42,8 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=allowed_origins,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Content-Type", "Authorization"],
 )
 
 app.include_router(translate_router)
@@ -54,9 +56,12 @@ whisper_model = WhisperModel("tiny", device="cpu", compute_type="int8")
 class FetchRequest(BaseModel):
     youtube_url: str
     use_whisper_fallback: bool = True
+    start_sec: Optional[float] = None
+    end_sec: Optional[float] = None
 
 
 _HANZI_RE = re.compile(r"[\u4e00-\u9fff]")
+_JP_KR_RE = re.compile(r"[\u3040-\u30ff\uac00-\ud7af]")
 _TONED_PINYIN_RE = re.compile(r"[āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜüĀÁǍÀĒÉĚÈĪÍǏÌŌÓǑÒŪÚǓÙǕǗǙǛÜ]")
 _LATIN_ONLY_LINE_RE = re.compile(r"^[A-Za-zāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜüĀÁǍÀĒÉĚÈĪÍǏÌŌÓǑÒŪÚǓÙǕǗǙǛÜ0-9\s.,!?;:'\"()\[\]\-–—…/]+$")
 
@@ -98,10 +103,73 @@ def clean_bilingual_cue_text(raw_text: str) -> str:
     return " ".join(cleaned_parts).strip()
 
 
+MAX_VIDEO_DURATION_SEC = 900
+MAX_CUES_PER_LESSON = 120
+MAX_HANZI_PER_CUE = 60
+MIN_HANZI_DENSITY_RATIO = 0.30
+
+
+def _normalize_hanzi_for_dedupe(text: str) -> str:
+    return re.sub(r"[\s.,!?;:\"'。！？，、；：“”‘’（）()《》【】—…·\-]+", "", str(text or ""))
+
+
+def _clamp_cue_hanzi(text: str, max_hanzi: int = MAX_HANZI_PER_CUE) -> str:
+    if not text:
+        return ""
+    hanzi_count = 0
+    out_chars = []
+    for ch in text:
+        if _HANZI_RE.match(ch):
+            if hanzi_count >= max_hanzi:
+                break
+            hanzi_count += 1
+        out_chars.append(ch)
+    return "".join(out_chars).strip()
+
+
+def check_hanzi_density(raw_cues: list, min_ratio: float = MIN_HANZI_DENSITY_RATIO) -> tuple:
+    """
+    Check language purity & Hanzi density before calling AI.
+    Rejects JP/KR (>5% Kana/Hangul) and non-Chinese (<30% Hanzi).
+    Ignores toned-Pinyin-only lines so bilingual Pinyin+Hanzi captions are not penalized.
+    Returns (ok: bool, ratio: float, reason: str, message: str).
+    """
+    total_alpha = 0
+    total_hanzi = 0
+    total_jp_kr = 0
+    for item in raw_cues or []:
+        txt = str(item.get("text", "") if isinstance(item, dict) else item)
+        for ln in txt.replace("\r\n", "\n").split("\n"):
+            ln_clean = ln.strip()
+            if not ln_clean:
+                continue
+            if not _HANZI_RE.search(ln_clean) and _TONED_PINYIN_RE.search(ln_clean):
+                continue
+            for ch in ln_clean:
+                if _HANZI_RE.match(ch):
+                    total_hanzi += 1
+                    total_alpha += 1
+                elif _JP_KR_RE.match(ch):
+                    total_jp_kr += 1
+                    total_alpha += 1
+                elif ch.isalpha():
+                    total_alpha += 1
+    if total_alpha == 0:
+        return False, 0.0, "low_chinese_density", "Video này không phải nội dung tiếng Trung (độ phủ Hán tự < 30%)."
+    jp_kr_ratio = total_jp_kr / total_alpha
+    if jp_kr_ratio > 0.05:
+        return False, round(total_hanzi / total_alpha, 4), "non_chinese_jp_kr", "Video này chứa nhiều ký tự tiếng Nhật/Hàn (> 5%) — không phải nội dung tiếng Trung."
+    ratio = total_hanzi / total_alpha
+    if ratio < min_ratio:
+        return False, round(ratio, 4), "low_chinese_density", "Video này không phải nội dung tiếng Trung (độ phủ Hán tự < 30%)."
+    return True, round(ratio, 4), "", ""
+
+
 def clean_and_merge_cues(raw_cues: list) -> list:
     """
-    Clean bilingual Pinyin+Hanzi cues and merge/drop Pinyin-only cues that share
-    overlapping or adjacent timestamps with a Hanzi cue.
+    Clean bilingual Pinyin+Hanzi cues, drop non-Hanzi intro/outro cues,
+    merge consecutive repeated cues (same Hanzi within <= 4s gap) into 1 cue with repeatCount,
+    clamp each cue to <= 60 Hanzi, and enforce 15-minute / 120-cue limits.
     """
     if not raw_cues:
         return []
@@ -112,9 +180,18 @@ def clean_and_merge_cues(raw_cues: list) -> list:
             continue
         start = round(float(item.get("start", 0.0)), 2)
         end = round(max(start + 0.5, float(item.get("end", start + 2.0))), 2)
-        hanzi_txt = clean_bilingual_cue_text(raw_txt)
+        if start >= MAX_VIDEO_DURATION_SEC:
+            continue
+        end = min(end, float(MAX_VIDEO_DURATION_SEC))
+        hanzi_txt = _clamp_cue_hanzi(clean_bilingual_cue_text(raw_txt), MAX_HANZI_PER_CUE)
         is_pinyin_only = (not hanzi_txt) and bool(_TONED_PINYIN_RE.search(raw_txt) or _LATIN_ONLY_LINE_RE.match(raw_txt))
-        staged.append({"start": start, "end": end, "text": hanzi_txt, "is_pinyin_only": is_pinyin_only})
+        staged.append({
+            "start": start,
+            "end": end,
+            "text": hanzi_txt,
+            "is_pinyin_only": is_pinyin_only,
+            "repeatCount": max(1, int(item.get("repeatCount") or 1)),
+        })
 
     result = []
     for idx, cur in enumerate(staged):
@@ -129,8 +206,22 @@ def clean_and_merge_cues(raw_cues: list) -> list:
                         adj["end"] = max(adj["end"], cur["end"])
                         break
             continue
-        if not result or result[-1]["text"] != cur["text"]:
-            result.append({"start": cur["start"], "end": cur["end"], "text": cur["text"]})
+
+        cur_norm = _normalize_hanzi_for_dedupe(cur["text"])
+        if result:
+            prev = result[-1]
+            prev_norm = _normalize_hanzi_for_dedupe(prev["text"])
+            if cur_norm and cur_norm == prev_norm and (cur["start"] - prev["end"]) <= 4.0:
+                prev["end"] = min(float(MAX_VIDEO_DURATION_SEC), max(prev["end"], cur["end"]))
+                prev["repeatCount"] = prev.get("repeatCount", 1) + cur["repeatCount"]
+                continue
+
+        entry = {"start": cur["start"], "end": cur["end"], "text": cur["text"]}
+        if cur["repeatCount"] > 1:
+            entry["repeatCount"] = cur["repeatCount"]
+        result.append(entry)
+        if len(result) >= MAX_CUES_PER_LESSON:
+            break
     return result
 
 
@@ -316,6 +407,10 @@ def fetch_via_transcript_api(video_id: str):
             return None, reason, available_langs, ""
 
         raw_items = transcript.fetch()
+        raw_for_density = [{"text": str(item.get("text", ""))} for item in raw_items if str(item.get("text", "")).strip()]
+        density_ok, _, density_reason, density_msg = check_hanzi_density(raw_for_density)
+        if not density_ok:
+            return None, density_reason, available_langs, density_msg
         cues = []
         for item in raw_items:
             text = str(item.get("text", "")).strip()
@@ -338,8 +433,65 @@ def _has_chinese_lang(langs):
     return any(l.lower() in zh_lower or l.lower().startswith("zh") for l in langs)
 
 
+def _detect_chinese_audio_via_samples(audio_path: str, tmpdir: str, duration_sec: float) -> tuple:
+    """
+    Sample 2 short 15s clips at 20% and 50% of video duration to avoid intro music / VI intros.
+    Allows full transcription if at least 1 sample is Chinese (zh, zh-cn, zh-tw).
+    """
+    sample_paths = []
+    if duration_sec > 30:
+        for idx, ratio in enumerate((0.20, 0.50)):
+            offset = max(0.0, round(duration_sec * ratio, 2))
+            clip_dur = min(15.0, max(5.0, duration_sec - offset))
+            out_sample = os.path.join(tmpdir, f"lang_sample_{idx}.wav")
+            try:
+                proc = subprocess.run(
+                    [
+                        "ffmpeg", "-y", "-ss", str(offset), "-t", str(clip_dur),
+                        "-i", audio_path, "-ar", "16000", "-ac", "1", out_sample,
+                    ],
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    timeout=20,
+                )
+                if proc.returncode == 0 and os.path.exists(out_sample) and os.path.getsize(out_sample) > 0:
+                    sample_paths.append(out_sample)
+            except Exception:
+                pass
+
+    if not sample_paths:
+        sample_paths = [audio_path]
+
+    detected_langs = []
+    for sp in sample_paths:
+        try:
+            _, stt_info = whisper_model.transcribe(sp, vad_filter=True, beam_size=1)
+            lang = str(getattr(stt_info, "language", "") or "").lower().strip()
+            if lang:
+                detected_langs.append(lang)
+                if lang in ("zh", "zh-cn", "zh-tw") or lang.startswith("zh"):
+                    return True, detected_langs
+        except Exception:
+            continue
+
+    if detected_langs:
+        return False, detected_langs
+    return True, []
+
+
+def _filter_cues_by_range(cues: list, start_sec: Optional[float], end_sec: Optional[float]) -> list:
+    if not cues:
+        return []
+    if start_sec is None and end_sec is None:
+        return cues
+    s_min = float(start_sec) if start_sec is not None else 0.0
+    e_max = float(end_sec) if end_sec is not None else float("inf")
+    return [c for c in cues if float(c.get("start", 0)) >= s_min and float(c.get("start", 0)) < e_max][:MAX_CUES_PER_LESSON]
+
+
 @app.post("/api/fetch-captions")
-def fetch_captions(req: FetchRequest):
+def fetch_captions(req: FetchRequest, request: Request):
+    check_ip_rate_limit(request)
     url = req.youtube_url.strip()
     if not url:
         return _error_response(400, "transcript_api", "unknown", [], "Thiếu đường dẫn YouTube.")
@@ -355,7 +507,7 @@ def fetch_captions(req: FetchRequest):
     if video_id:
         t1_cues, t1_reason, t1_langs, t1_detail = fetch_via_transcript_api(video_id)
         if t1_cues:
-            return {"ok": True, "source": "youtube_transcript_api", "cues": t1_cues}
+            return {"ok": True, "source": "youtube_transcript_api", "cues": _filter_cues_by_range(t1_cues, req.start_sec, req.end_sec)}
         if t1_reason == "no_chinese_captions" and t1_langs:
             return _error_response(404, "transcript_api", "no_chinese_captions", t1_langs, t1_detail)
         last_reason = t1_reason or "unknown"
@@ -378,11 +530,13 @@ def fetch_captions(req: FetchRequest):
 
         # Kiểm tra danh sách ngôn ngữ phụ đề trước (KHÔNG tải video/audio)
         available_langs = []
+        video_duration = 0.0
         probe_failed = False
         try:
             probe_opts = {**base_opts, "skip_download": True}
             with yt_dlp.YoutubeDL(probe_opts) as ydl:
                 info = ydl.extract_info(url, download=False) or {}
+            video_duration = float(info.get("duration") or 0.0)
             subs = info.get("subtitles") or {}
             auto_subs = info.get("automatic_captions") or {}
             available_langs = sorted(
@@ -454,6 +608,15 @@ def fetch_captions(req: FetchRequest):
                     last_status = 429 if last_reason == "rate_limited" else (403 if last_reason in ("blocked_bot", "private") else 502)
 
                 if audio_path and os.path.exists(audio_path):
+                    is_zh_audio, detected_langs = _detect_chinese_audio_via_samples(audio_path, tmpdir, video_duration)
+                    if not is_zh_audio:
+                        return _error_response(
+                            422,
+                            "whisper_stt",
+                            "non_chinese_audio",
+                            detected_langs,
+                            f"Cả 2 đoạn mẫu (20% & 50%) đều không phải tiếng Trung ({', '.join(detected_langs)}).",
+                        )
                     segments, _ = whisper_model.transcribe(
                         audio_path,
                         language="zh",
@@ -465,8 +628,12 @@ def fetch_captions(req: FetchRequest):
                         for seg in segments
                         if seg.text.strip()
                     ]
+                    cues = clean_and_merge_cues(cues)
                     if cues:
-                        return {"ok": True, "source": "faster_whisper", "cues": cues}
+                        post_ok, _, post_reason, post_msg = check_hanzi_density(cues)
+                        if not post_ok:
+                            return _error_response(422, "whisper_stt", post_reason, detected_langs, post_msg)
+                        return {"ok": True, "source": "faster_whisper", "cues": _filter_cues_by_range(cues, req.start_sec, req.end_sec)}
                     last_stage = "ytdlp_audio"
                     last_reason = "no_captions"
                     last_status = 404
