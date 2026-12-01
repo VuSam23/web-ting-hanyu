@@ -5,9 +5,9 @@
 - **View 1 (`#view-home`):** Hero + Interactive Demo (`demoCues`, `switchDemoTab`, `checkDemoDictation`)
 - **View 2 (`#view-video` — Studio):**
   - Header & Library: `#studio-lesson-pills` (`renderLessonPills`, `deduplicateCustomLessons`, `getAllLessons`), `#lib-scope-tabs` (`setVideoLibraryScope`), `#video-grid` (`renderVideoLibrary`)
-  - Left Player: `#yt-player-container`, `#bilibili-player-iframe`, `#local-video-player`, `#fallback-player-overlay` (`#fallback-stage-orig`, `#fallback-stage-phonetic`, `#fallback-stage-trans`), `#studio-video-mask` (18% bottom mask), `syncPlaybackTick()`, `updateFallbackStageText()`
+  - Left Player: `#yt-player-container`, `#bilibili-player-iframe`, `#local-video-player`, `#fallback-player-overlay`, `#studio-video-mask` (18% black mask), `#btn-speed-cycle` (0.75x/1x/1.25x), `#btn-player-gear` (`#player-gear-popover` sub-offset & auto-pause), `#studio-cue-pills` (`renderCuePills()`), `#studio-bottom-bar` (fixed thumb bar)
   - Tab 1 (`#panel-studio-sub`): `#toggle-tone-colors`, `#btn-studio-settings` (`#studio-hsk-standard` inside `#studio-settings-popover`), `#studio-subtitles-list`, `renderStudioSubtitles()`, `highlightAndScrollCue()`, `segmentChineseWords()`
-  - Tab 2 (`#panel-studio-dictation`): `#studio-dictation-input` (IME guarded), `#btn-dictation-mode`, `#dictation-slots-grid` (underlined `*` slots, LCS + 3-level Pinyin), `#dictation-accuracy-badge`, `renderDictationSlots()`, `checkStudioDictation()`, `hintOneWordDictation()`, `revealDictationSlot()`
+  - Tab 2 (`#panel-studio-dictation`): `#dictation-slots-grid` (underlined `*` rounded cells), `#dc-tool-speak/hint/pinyin/vi` (>=44px), `#studio-dictation-input` (>=16px, IME guarded), `#btn-dictation-mode`, `renderDictationSlots()`, `checkStudioDictation()`, `hintOneWordDictation()`, `revealDictationSlot()`
   - Tab 3 (`#panel-studio-shadowing`): `#shadow-target-*`, `toggleShadowRecording()`
 - **View 3 (`#view-focus`):** Pomodoro & Ambient audio mixer
 - **View 4 (`#view-exam`):** HSK 1–6 mock exam simulator

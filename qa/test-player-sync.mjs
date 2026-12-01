@@ -103,12 +103,17 @@ async function run() {
     await page.evaluate(() => switchView('video'));
     await page.waitForTimeout(250);
 
-    // 1. Check YT.Player playerVars & real duration
-    const ytCheck = await page.evaluate(() => ({
-      playerVars: window.__stubYt.playerVars,
-      totalText: document.getElementById('studio-time-total')?.textContent,
-      progressText: document.getElementById('studio-lesson-progress-text')?.textContent
-    }));
+    // 1. Check YT.Player playerVars & real duration (trigger YT player creation explicitly since default lesson uses zh-CN TTS)
+    const ytCheck = await page.evaluate(() => {
+      playerMode = 'youtube';
+      createOrLoadYTPlayer('testVideoId');
+      syncDurationFromYouTubePlayer();
+      return {
+        playerVars: window.__stubYt.playerVars,
+        totalText: document.getElementById('studio-time-total')?.textContent,
+        progressText: document.getElementById('studio-lesson-progress-text')?.textContent
+      };
+    });
     assert.equal(ytCheck.playerVars.controls, 0, 'controls must be 0');
     assert.equal(ytCheck.playerVars.cc_load_policy, 0, 'cc_load_policy must be 0');
     assert.equal(ytCheck.playerVars.rel, 0, 'rel must be 0');
@@ -163,19 +168,27 @@ async function run() {
     assert.ok(splitStateCheck.el0.includes('indigo'), 'Active cue must have unified indigo border');
     results.push('PASS: Unified active cue state (indigo)');
 
-    // 4b. Dictation star slots + left-pane spoiler mask + 27 Grammar points
+    // 4b. Dictation star slots + 44px tools + cue pills + speed cycle + bottom bar + 27 Grammar points
     await page.evaluate(() => switchStudioTab('dictation'));
     const dictCheck = await page.evaluate(() => ({
       slotsCount: document.querySelectorAll('#dictation-slots-grid [data-dc-slot]').length,
       slotTexts: Array.from(document.querySelectorAll('#dictation-slots-grid [data-dc-slot]')).map(b => b.textContent),
       maskVisible: !document.getElementById('studio-video-mask')?.classList.contains('hidden'),
-      fallbackOrig: document.getElementById('fallback-stage-orig')?.textContent || ''
+      fallbackOrig: document.getElementById('fallback-stage-orig')?.textContent || '',
+      cuePillsCount: document.querySelectorAll('#studio-cue-pills [data-cue-pill]').length,
+      hasBottomBar: Boolean(document.getElementById('studio-bottom-bar')),
+      speedLabel: document.getElementById('btn-speed-cycle')?.textContent,
+      pinyinHintBefore: Boolean(document.getElementById('dc-hint-pinyin'))
     }));
     assert.ok(dictCheck.slotsCount > 0, 'Dictation tab must render * slots immediately');
     assert.ok(dictCheck.slotTexts.every(t => t === '*'), 'Unrevealed dictation slots must only contain *');
     assert.ok(dictCheck.maskVisible, '18% video mask must be visible in Dictation mode');
     assert.equal(dictCheck.fallbackOrig, '', 'Fallback stage must hide Hanzi in Dictation mode');
-    results.push(`PASS: Dictation * slots (${dictCheck.slotsCount} slots) & left-pane spoiler mask`);
+    assert.equal(dictCheck.cuePillsCount, 5, 'Cue pills must render 5 quick buttons');
+    assert.ok(dictCheck.hasBottomBar, 'Fixed bottom action bar must exist');
+    assert.equal(dictCheck.speedLabel, '1.0x', 'Speed cycle button must start at 1.0x');
+    assert.equal(dictCheck.pinyinHintBefore, false, 'Pinyin hint must not be in DOM when toggled off');
+    results.push(`PASS: Ergonomic player, cue pills (${dictCheck.cuePillsCount}), * slots (${dictCheck.slotsCount}), & bottom bar`);
 
     await page.evaluate(() => switchView('grammar'));
     await page.waitForTimeout(150);
