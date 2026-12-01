@@ -109,8 +109,96 @@ MAX_HANZI_PER_CUE = 60
 MIN_HANZI_DENSITY_RATIO = 0.30
 
 
+_SPEAKER_LABEL_RE = re.compile(r"^\s*([A-Za-z0-9\u4e00-\u9fff]{1,12})\s*[:：]\s*")
+
+
+def _extract_speaker_label(text: str) -> str:
+    m = _SPEAKER_LABEL_RE.match(str(text or ""))
+    return m.group(1).strip().lower() if m else ""
+
+
+def _strip_speaker_label(text: str) -> str:
+    return _SPEAKER_LABEL_RE.sub("", str(text or ""), count=1).strip()
+
+
 def _normalize_hanzi_for_dedupe(text: str) -> str:
-    return re.sub(r"[\s.,!?;:\"'。！？，、；：“”‘’（）()《》【】—…·\-]+", "", str(text or ""))
+    no_speaker = _strip_speaker_label(text)
+    return re.sub(r"[\s.,!?;:\"'。！？，、；：“”‘’（）()《》【】—…·\-]+", "", no_speaker)
+
+
+def _levenshtein_distance(a: str, b: str) -> int:
+    if a == b:
+        return 0
+    if len(a) < len(b):
+        a, b = b, a
+    if not b:
+        return len(a)
+    prev = list(range(len(b) + 1))
+    for i, ca in enumerate(a):
+        curr = [i + 1]
+        for j, cb in enumerate(b):
+            curr.append(min(prev[j + 1] + 1, curr[j] + 1, prev[j] + (0 if ca == cb else 1)))
+        prev = curr
+    return prev[-1]
+
+
+def _are_cues_repeat_match(prev_cue: dict, cur_cue: dict) -> bool:
+    if (float(cur_cue["start"]) - float(prev_cue["end"])) > 4.0:
+        return False
+    sp1 = _extract_speaker_label(prev_cue["text"])
+    sp2 = _extract_speaker_label(cur_cue["text"])
+    if sp1 and sp2 and sp1 != sp2:
+        return False
+    n1 = _normalize_hanzi_for_dedupe(prev_cue["text"])
+    n2 = _normalize_hanzi_for_dedupe(cur_cue["text"])
+    if not n1 or not n2:
+        return False
+    if n1 == n2:
+        return True
+    if len(n1) >= 6 and len(n2) >= 6 and abs(len(n1) - len(n2)) <= 1:
+        return _levenshtein_distance(n1, n2) <= 1
+    return False
+
+
+def detect_repeat_clusters(cues: list) -> list:
+    """
+    Non-destructive 0-token repeat detection: keeps all cues with their own start/end,
+    annotating repeat_group, repeat_index, same_as, and cue_speed ('slow'|'normal').
+    """
+    if not cues:
+        return []
+    n = len(cues)
+    for c in cues:
+        c.pop("repeat_group", None)
+        c.pop("repeat_index", None)
+        c.pop("same_as", None)
+        c.pop("cue_speed", None)
+        c.pop("repeatCount", None)
+
+    i = 0
+    group_counter = 0
+    while i < n:
+        j = i
+        while (j + 1) < n and (j - i + 1) < 4 and _are_cues_repeat_match(cues[j], cues[j + 1]):
+            j += 1
+        if j > i:
+            group_counter += 1
+            gid = f"rg-{group_counter}"
+            cluster = cues[i : j + 1]
+            # Estimate duration per Hanzi char to detect slow vs normal reading
+            rates = []
+            for c in cluster:
+                hz_len = max(1, len(_HANZI_RE.findall(c["text"])))
+                rates.append(max(0.1, float(c["end"]) - float(c["start"])) / hz_len)
+            min_rate = min(rates) if rates else 1.0
+            for offset, c in enumerate(cluster):
+                c["repeat_group"] = gid
+                c["repeat_index"] = offset
+                c["same_as"] = i if offset > 0 else None
+                c["cue_speed"] = "slow" if (rates[offset] >= min_rate * 1.25 and rates[offset] - min_rate >= 0.12) else "normal"
+            cues[i]["repeatCount"] = len(cluster)
+        i = j + 1
+    return cues
 
 
 def _clamp_cue_hanzi(text: str, max_hanzi: int = MAX_HANZI_PER_CUE) -> str:
@@ -210,22 +298,11 @@ def clean_and_merge_cues(raw_cues: list) -> list:
                         break
             continue
 
-        cur_norm = _normalize_hanzi_for_dedupe(cur["text"])
-        if result:
-            prev = result[-1]
-            prev_norm = _normalize_hanzi_for_dedupe(prev["text"])
-            if cur_norm and cur_norm == prev_norm and (cur["start"] - prev["end"]) <= 4.0:
-                prev["end"] = min(float(MAX_VIDEO_DURATION_SEC), max(prev["end"], cur["end"]))
-                prev["repeatCount"] = prev.get("repeatCount", 1) + cur["repeatCount"]
-                continue
-
         entry = {"start": cur["start"], "end": cur["end"], "text": cur["text"]}
-        if cur["repeatCount"] > 1:
-            entry["repeatCount"] = cur["repeatCount"]
         result.append(entry)
         if len(result) >= MAX_CUES_PER_LESSON:
             break
-    return result
+    return detect_repeat_clusters(result)
 
 
 def parse_vtt_to_cues(vtt_content: str):

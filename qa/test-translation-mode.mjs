@@ -101,16 +101,17 @@ async function main() {
     await page.click('#tab-studio-translate');
     await page.waitForSelector('#panel-studio-translate:not(.hidden)');
 
-    // Test repeat-cue merging & non-Hanzi intro filtering via cleanAndMergeCues
+    // Test repeat-cluster annotation & non-Hanzi intro filtering via cleanAndMergeCues
     const mergedCues = await page.evaluate(() => cleanAndMergeCues([
       { start: 0, end: 1.5, text: 'Welcome to HSK Listening Channel!' },
       { start: 0, end: 3.0, text: '今天天气真好。' },
       { start: 3.5, end: 6.5, text: '今天天气真好' }
     ]));
-    assert.equal(mergedCues.length, 1, 'Non-Hanzi intro must be dropped and 2 repeated cues within 4s must merge into 1');
-    assert.equal(mergedCues[0].start, 0, 'Merged cue start must be 0');
-    assert.equal(mergedCues[0].end, 6.5, 'Merged cue end must be 6.5');
-    assert.equal(mergedCues[0].repeatCount, 2, 'Merged cue must have repeatCount = 2');
+    assert.equal(mergedCues.length, 2, 'Non-Hanzi intro must be dropped while keeping both repeated Hanzi cues with own timestamps');
+    assert.equal(mergedCues[0].repeat_index, 0, 'First cue must have repeat_index=0');
+    assert.equal(mergedCues[0].repeatCount, 2, 'First cue must have repeatCount=2');
+    assert.equal(mergedCues[1].repeat_index, 1, 'Second cue must have repeat_index=1');
+    assert.equal(mergedCues[1].same_as, 0, 'Second cue must point same_as=0');
 
     // Test 5 language/cue-ratio filter cases: (1) English, (2) vi-only no_zh_caption UI, (3) JP Kanji+Kana >5%, (4) Instrumental [Âm nhạc], (5) 3-line HSK bilingual
     const guardCheck = await page.evaluate(() => {
