@@ -101,8 +101,9 @@ function startMockCommunityBackend() {
             ok: true,
             source: 'youtube_cc',
             cues: [
-              { start: 0.0, end: 3.5, text: '大家好，欢迎收听中文播客。' },
-              { start: 3.5, end: 8.2, text: '今天我们聊聊怎么练习汉语听力。' }
+              { start: 0.0, end: 4.0, text: 'zhù zài běijīng.\n住在北京。' },
+              { start: 9.0, end: 11.5, text: 'wǒ xǐhuan hē chá.' },
+              { start: 9.0, end: 12.0, text: '我喜欢喝茶。' }
             ]
           }));
           return;
@@ -201,7 +202,21 @@ async function main() {
     assert.equal(savedRec.hsk_level, 'HSK 2');
     assert.equal(savedRec.status, 'reviewed');
     assert.ok(savedRec.tingflow_lesson && Array.isArray(savedRec.tingflow_lesson.sentences), 'Published payload should include validated tingflow_lesson');
+    assert.equal(savedRec.cues.length, 2, 'Adjacent split Pinyin-only cue at 00:09 should be merged/dropped');
+    assert.equal(savedRec.cues[0].text, '住在北京。', 'Bilingual cue text must contain only clean Hanzi');
+    assert.equal(savedRec.cues[1].text, '我喜欢喝茶。', 'Second cue must contain only clean Hanzi');
+    assert.ok(!/[A-Za-z]/.test(savedRec.cues[0].text), 'orig/text must not contain Latin/Pinyin characters');
+    assert.ok(!savedRec.cues[0].phonetic.includes('z h ù'), 'Pinyin must not be duplicated char-by-char');
     assert.equal(savedRec.plays_count, 1);
+
+    // Verify 22% bottom video mask toggle & auto-enable in Dictation tab
+    assert.ok(await page.locator('#studio-video-mask').evaluate(el => el.classList.contains('hidden')), 'Mask starts hidden on sub tab');
+    await page.click('#btn-video-mask');
+    assert.ok(!(await page.locator('#studio-video-mask').evaluate(el => el.classList.contains('hidden'))), 'Mask becomes visible after toggle');
+    await page.click('#btn-video-mask');
+    await page.click('#tab-studio-dictation');
+    assert.ok(!(await page.locator('#studio-video-mask').evaluate(el => el.classList.contains('hidden'))), 'Mask auto-enables in Dictation tab');
+    await page.click('#tab-studio-sub');
 
     // 2. Verify Community Library Card, Thumbnail, Search & Category Chips
     const cardHtml = await page.locator('#video-grid').innerHTML();

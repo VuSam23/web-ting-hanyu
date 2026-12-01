@@ -743,14 +743,18 @@
                 <button onclick="switchToNativeSourceMode()" class="text-indigo-300 hover:text-white underline">Quay lại Video gốc</button>
               </div>
             </div>
-            <!-- 18% Bottom Mask Strip for YouTube/Video during Dictation -->
-            <div id="studio-video-mask" class="hidden absolute inset-x-0 bottom-0 h-[18%] bg-black z-20 pointer-events-none" aria-hidden="true"></div>
+            <!-- 22% Bottom Mask Strip for YouTube/Video (Anti-hardsub & "More Videos" overlay) -->
+            <div id="studio-video-mask" class="hidden absolute inset-x-0 bottom-0 h-[22%] bg-black/95 backdrop-blur-xs z-20 pointer-events-none" aria-hidden="true"></div>
           </div>
 
-          <!-- Compact 1-Row Control Bar: [Time] + [Scrubber] + [1.0x Cycle] + [Gear] -->
+          <!-- Compact 1-Row Control Bar: [Time] + [Scrubber] + [Mask] + [1.0x Cycle] + [Gear] -->
           <div class="flex items-center gap-2 pt-1 relative">
             <span class="text-[11px] text-slate-300 font-mono shrink-0"><span id="studio-time-current">00:00</span> / <span id="studio-time-total">00:00</span></span>
             <input id="studio-timeline" type="range" min="0" max="100" step="0.05" value="0" oninput="onTimelineScrub(this.value)" aria-label="Thanh tua video" class="flex-1 min-w-0 accent-indigo-500 cursor-pointer h-1.5 bg-slate-700 rounded-lg">
+            <button type="button" id="btn-video-mask" onclick="toggleVideoMask()" aria-pressed="false" class="min-h-[36px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-[11px] font-semibold shrink-0 inline-flex items-center gap-1 transition-colors" title="Bật/tắt dải che 22% đáy video (chống hardsub & Video khác)">
+              <i data-lucide="eye-off" class="w-3.5 h-3.5"></i>
+              <span class="hidden sm:inline">Che phụ đề video</span>
+            </button>
             <button type="button" id="btn-speed-cycle" onclick="cyclePlaybackRate()" class="min-w-[44px] min-h-[36px] px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-mono text-xs font-bold shrink-0 transition-colors" title="Đổi tốc độ (0.75x → 1.0x → 1.25x)">1.0x</button>
             <div class="relative shrink-0">
               <button type="button" id="btn-player-gear" onclick="document.getElementById('player-gear-popover').classList.toggle('hidden')" aria-label="Cài đặt phát" title="Đồng bộ Sub & Auto-Pause" class="min-w-[36px] min-h-[36px] p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 flex items-center justify-center">
@@ -3080,13 +3084,91 @@
       '喜': 'xǐ', '欢': 'huān', '图': 'tú', '馆': 'guǎn', '今': 'jīn', '下': 'xià', '午': 'wǔ', '想': 'xiǎng'
     };
 
+    const HANZI_CHAR_RE = /[\u4e00-\u9fff]/;
+    const TONED_PINYIN_RE = /[āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜüĀÁǍÀĒÉĚÈĪÍǏÌŌÓǑÒŪÚǓÙǕǗǙǛÜ]/;
+    const LATIN_ONLY_LINE_RE = /^[A-Za-zāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜüĀÁǍÀĒÉĚÈĪÍǏÌŌÓǑÒŪÚǓÙǕǗǙǛÜ0-9\s.,!?;:'"()[\]\-–—…/]+$/;
+
+    function cleanBilingualCueText(rawText) {
+      if (!rawText) return '';
+      const lines = String(rawText)
+        .replace(/\r\n/g, '\n')
+        .split('\n')
+        .map(ln => ln.replace(/\s+/g, ' ').trim())
+        .filter(Boolean);
+      if (!lines.length) return '';
+
+      const hanziLines = lines.filter(ln => HANZI_CHAR_RE.test(ln));
+      if (!hanziLines.length) return '';
+
+      const cleanedParts = [];
+      for (const ln of hanziLines) {
+        let s = ln
+          .replace(/^(?:[A-Za-zāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜüĀÁǍÀĒÉĚÈĪÍǏÌŌÓǑÒŪÚǓÙǕǗǙǛÜ][A-Za-zāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜüĀÁǍÀĒÉĚÈĪÍǏÌŌÓǑÒŪÚǓÙǕǗǙǛÜ0-9\s.,!?;:'"()-]*?\s+)(?=[\u4e00-\u9fff“"‘'(（《【])/g, '')
+          .replace(/(?<=[\u4e00-\u9fff。！？，、；：”"’')）》】])\s+[A-Za-zāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜüĀÁǍÀĒÉĚÈĪÍǏÌŌÓǑÒŪÚǓÙǕǗǙǛÜ][A-Za-zāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜüĀÁǍÀĒÉĚÈĪÍǏÌŌÓǑÒŪÚǓÙǕǗǙǛÜ0-9\s.,!?;:'"()-]*$/g, '')
+          .replace(/\b[A-Za-z]*[āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜüĀÁǍÀĒÉĚÈĪÍǏÌŌÓǑÒŪÚǓÙǕǗǙǛÜ][A-Za-zāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜüĀÁǍÀĒÉĚÈĪÍǏÌŌÓǑÒŪÚǓÙǕǗǙǛÜ]*[.,!?;:]*\b/g, '')
+          .replace(/\s+/g, ' ')
+          .trim();
+        if (s && HANZI_CHAR_RE.test(s)) {
+          cleanedParts.push(s);
+        }
+      }
+      return cleanedParts.join(' ').trim();
+    }
+
+    function cleanAndMergeCues(rawCues) {
+      if (!Array.isArray(rawCues) || !rawCues.length) return [];
+      const staged = [];
+      for (const item of rawCues) {
+        if (!item) continue;
+        const rawTxt = String(item.text || '').trim();
+        if (!rawTxt) continue;
+        const start = Number((Number(item.start) || 0).toFixed(2));
+        const end = Number(Math.max(start + 0.5, Number(item.end) || (start + 2.0)).toFixed(2));
+        const hanziTxt = cleanBilingualCueText(rawTxt);
+        const isPinyinOnly = !hanziTxt && (TONED_PINYIN_RE.test(rawTxt) || LATIN_ONLY_LINE_RE.test(rawTxt));
+        staged.push({ ...item, start, end, text: hanziTxt, isPinyinOnly });
+      }
+
+      const result = [];
+      for (let idx = 0; idx < staged.length; idx++) {
+        const cur = staged[idx];
+        if (cur.isPinyinOnly || !cur.text) {
+          for (const adjIdx of [idx - 1, idx + 1]) {
+            if (adjIdx >= 0 && adjIdx < staged.length && staged[adjIdx].text) {
+              const adj = staged[adjIdx];
+              const overlaps = Math.abs(cur.start - adj.start) <= 0.8 || (cur.start < adj.end && adj.start < cur.end);
+              if (overlaps) {
+                adj.start = Math.min(adj.start, cur.start);
+                adj.end = Math.max(adj.end, cur.end);
+                break;
+              }
+            }
+          }
+          continue;
+        }
+        if (!result.length || result[result.length - 1].text !== cur.text) {
+          const cleanText = cur.text;
+          result.push({
+            start: cur.start,
+            end: cur.end,
+            text: cleanText,
+            phonetic: getChinesePinyin(cleanText),
+            translation: cur.translation || '',
+            status: cur.status || 'draft'
+          });
+        }
+      }
+      return result;
+    }
+
     function getChinesePinyin(text) {
       if (!text) return '';
+      const cleanOrig = HANZI_CHAR_RE.test(text) ? (cleanBilingualCueText(text) || text) : text;
       try {
         if (window.pinyinPro && typeof window.pinyinPro.pinyin === 'function') {
           // Xuất thanh điệu GỐC (không áp biến điệu 一/不 lên chữ Pinyin hiển thị)
-          const chars = Array.from(text);
-          const syllables = window.pinyinPro.pinyin(text, { toneType: 'symbol', type: 'array' });
+          const chars = Array.from(cleanOrig);
+          const syllables = window.pinyinPro.pinyin(cleanOrig, { toneType: 'symbol', type: 'array' });
           if (Array.isArray(syllables) && syllables.length === chars.length) {
             return syllables
               .map((syl, idx) => {
@@ -3098,10 +3180,10 @@
               .replace(/\s+/g, ' ')
               .trim();
           }
-          return window.pinyinPro.pinyin(text, { toneType: 'symbol', type: 'string' });
+          return window.pinyinPro.pinyin(cleanOrig, { toneType: 'symbol', type: 'string' });
         }
       } catch (e) {}
-      return text.split('').map(ch => PINYIN_FALLBACK[ch] || ch).join(' ').replace(/\s+/g, ' ').trim();
+      return cleanOrig.split('').map(ch => PINYIN_FALLBACK[ch] || ch).join(' ').replace(/\s+/g, ' ').trim();
     }
 
     function segmentChineseWords(text) {
@@ -4352,6 +4434,7 @@
     // ==================== 3 LEARNING TABS ====================
     function switchStudioTab(tab) {
       studioTab = tab;
+      studioTab = tab;
       ['sub', 'dictation', 'shadowing'].forEach(t => {
         document.getElementById('panel-studio-' + t).classList.add('hidden');
         document.getElementById('tab-studio-' + t).classList.remove('active');
@@ -4364,10 +4447,35 @@
           ? 'bottom-tab-pill min-h-[36px] px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-600 text-white transition-colors'
           : 'bottom-tab-pill min-h-[36px] px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition-colors';
       });
-      const maskEl = document.getElementById('studio-video-mask');
-      if (maskEl) maskEl.classList.toggle('hidden', tab !== 'dictation');
+      if (tab === 'dictation') {
+        videoMaskActive = true;
+      } else {
+        videoMaskActive = videoMaskManual;
+      }
+      applyVideoMaskUI();
       updateFallbackStageText();
       if (tab !== 'sub') closeDictPopup();
+    }
+
+    let videoMaskManual = false;
+    let videoMaskActive = false;
+
+    function applyVideoMaskUI() {
+      const maskEl = document.getElementById('studio-video-mask');
+      const btnEl = document.getElementById('btn-video-mask');
+      if (maskEl) maskEl.classList.toggle('hidden', !videoMaskActive);
+      if (btnEl) {
+        btnEl.setAttribute('aria-pressed', videoMaskActive ? 'true' : 'false');
+        btnEl.className = videoMaskActive
+          ? 'min-h-[36px] px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white border border-indigo-500 text-[11px] font-semibold shrink-0 inline-flex items-center gap-1 transition-colors'
+          : 'min-h-[36px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-[11px] font-semibold shrink-0 inline-flex items-center gap-1 transition-colors';
+      }
+    }
+
+    function toggleVideoMask() {
+      videoMaskActive = !videoMaskActive;
+      videoMaskManual = videoMaskActive;
+      applyVideoMaskUI();
     }
 
     function toggleSubtitleLayer(layer) {
@@ -5864,19 +5972,17 @@
           throw emptyErr;
         }
 
-        editableCues = rawCues
-          .filter(c => c && typeof c.text === 'string' && c.text.trim())
-          .map(c => {
-            const text = c.text.trim();
-            return {
+        editableCues = cleanAndMergeCues(
+          rawCues
+            .filter(c => c && typeof c.text === 'string' && c.text.trim())
+            .map(c => ({
               start: Number(c.start) || 0,
               end: Math.max((Number(c.start) || 0) + 1.0, Number(c.end) || (Number(c.start) || 0) + 3.0),
-              text,
-              phonetic: getChinesePinyin(text),
-              translation: '',
+              text: c.text.trim(),
+              translation: c.translation || '',
               status: 'draft'
-            };
-          });
+            }))
+        );
 
         if (!editableCues.length) {
           const emptyErr = new Error('BACKEND_EMPTY');
@@ -5981,7 +6087,7 @@
 
       if (cleaned.includes('-->')) {
         const blocks = cleaned.split(/\n{2,}/);
-        const out = [];
+        const rawBlocks = [];
         for (const block of blocks) {
           const lines = block.split('\n').map(l => l.trim()).filter(Boolean);
           const tIdx = lines.findIndex(l => l.includes('-->'));
@@ -5991,9 +6097,12 @@
           const end = Math.max(start + 1.5, parseTimestampToSeconds(eStr));
           const textLines = lines.slice(tIdx + 1).map(l => l.replace(/<[^>]+>/g, '').trim()).filter(Boolean);
           if (!textLines.length) continue;
-          const splitItems = splitLongChineseSentence(textLines[0], start, end);
-          if (splitItems.length === 1 && textLines[1]) splitItems[0].translation = textLines[1];
-          out.push(...splitItems);
+          rawBlocks.push({ start, end, text: textLines.join('\n') });
+        }
+        const merged = cleanAndMergeCues(rawBlocks);
+        const out = [];
+        for (const c of merged) {
+          out.push(...splitLongChineseSentence(c.text, c.start, c.end));
         }
         return out;
       }
@@ -6010,16 +6119,18 @@
             while (i + 1 < lines.length && !ytTsRegex.test(lines[i + 1])) {
               textParts.push(lines[++i]);
             }
-            const joined = textParts.join(' ').trim();
+            const joined = textParts.join('\n').trim();
             if (joined) rawBlocks.push({ start, text: joined });
           }
         }
+        const withEnds = rawBlocks.map((b, i) => {
+          const nextStart = i + 1 < rawBlocks.length ? rawBlocks[i + 1].start : b.start + Math.max(3, b.text.length * 0.35);
+          return { start: b.start, end: Math.max(b.start + 1.5, nextStart), text: b.text };
+        });
+        const merged = cleanAndMergeCues(withEnds);
         const out = [];
-        for (let i = 0; i < rawBlocks.length; i++) {
-          const start = rawBlocks[i].start;
-          const nextStart = i + 1 < rawBlocks.length ? rawBlocks[i + 1].start : start + Math.max(3, rawBlocks[i].text.length * 0.35);
-          const end = Math.max(start + 1.5, nextStart);
-          out.push(...splitLongChineseSentence(rawBlocks[i].text, start, end));
+        for (const c of merged) {
+          out.push(...splitLongChineseSentence(c.text, c.start, c.end));
         }
         return out;
       }

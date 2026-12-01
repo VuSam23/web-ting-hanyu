@@ -56,6 +56,84 @@ class FetchRequest(BaseModel):
     use_whisper_fallback: bool = True
 
 
+_HANZI_RE = re.compile(r"[\u4e00-\u9fff]")
+_TONED_PINYIN_RE = re.compile(r"[āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜüĀÁǍÀĒÉĚÈĪÍǏÌŌÓǑÒŪÚǓÙǕǗǙǛÜ]")
+_LATIN_ONLY_LINE_RE = re.compile(r"^[A-Za-zāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜüĀÁǍÀĒÉĚÈĪÍǏÌŌÓǑÒŪÚǓÙǕǗǙǛÜ0-9\s.,!?;:'\"()\[\]\-–—…/]+$")
+
+
+def clean_bilingual_cue_text(raw_text: str) -> str:
+    """
+    Strip Pinyin/Latin-only lines and inline Pinyin runs from bilingual YouTube cues,
+    returning clean Hanzi text. Returns '' if the cue has no Hanzi at all.
+    """
+    if not raw_text:
+        return ""
+    lines = [re.sub(r"\s+", " ", ln).strip() for ln in str(raw_text).replace("\r\n", "\n").split("\n")]
+    lines = [ln for ln in lines if ln]
+    if not lines:
+        return ""
+
+    hanzi_lines = [ln for ln in lines if _HANZI_RE.search(ln)]
+    if not hanzi_lines:
+        return ""
+
+    cleaned_parts = []
+    for ln in hanzi_lines:
+        # Remove leading/trailing Latin/Pinyin segments around Hanzi
+        s = re.sub(
+            r"^(?:[A-Za-zāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜüĀÁǍÀĒÉĚÈĪÍǏÌŌÓǑÒŪÚǓÙǕǗǙǛÜ][A-Za-zāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜüĀÁǍÀĒÉĚÈĪÍǏÌŌÓǑÒŪÚǓÙǕǗǙǛÜ0-9\s.,!?;:'\"()\-]*?\s+)(?=[\u4e00-\u9fff“\"‘'(（《【])",
+            "",
+            ln,
+        )
+        s = re.sub(
+            r"(?<=[\u4e00-\u9fff。！？，、；：”\"’')）》】])\s+[A-Za-zāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜüĀÁǍÀĒÉĚÈĪÍǏÌŌÓǑÒŪÚǓÙǕǗǙǛÜ][A-Za-zāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜüĀÁǍÀĒÉĚÈĪÍǏÌŌÓǑÒŪÚǓÙǕǗǙǛÜ0-9\s.,!?;:'\"()\-]*$",
+            "",
+            s,
+        )
+        # Also strip any remaining toned-pinyin tokens
+        s = re.sub(r"\b[A-Za-z]*[āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜüĀÁǍÀĒÉĚÈĪÍǏÌŌÓǑÒŪÚǓÙǕǗǙǛÜ][A-Za-zāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜüĀÁǍÀĒÉĚÈĪÍǏÌŌÓǑÒŪÚǓÙǕǗǙǛÜ]*[.,!?;:]*\b", "", s)
+        s = re.sub(r"\s+", " ", s).strip()
+        if s and _HANZI_RE.search(s):
+            cleaned_parts.append(s)
+    return " ".join(cleaned_parts).strip()
+
+
+def clean_and_merge_cues(raw_cues: list) -> list:
+    """
+    Clean bilingual Pinyin+Hanzi cues and merge/drop Pinyin-only cues that share
+    overlapping or adjacent timestamps with a Hanzi cue.
+    """
+    if not raw_cues:
+        return []
+    staged = []
+    for item in raw_cues:
+        raw_txt = str(item.get("text", "")).strip()
+        if not raw_txt:
+            continue
+        start = round(float(item.get("start", 0.0)), 2)
+        end = round(max(start + 0.5, float(item.get("end", start + 2.0))), 2)
+        hanzi_txt = clean_bilingual_cue_text(raw_txt)
+        is_pinyin_only = (not hanzi_txt) and bool(_TONED_PINYIN_RE.search(raw_txt) or _LATIN_ONLY_LINE_RE.match(raw_txt))
+        staged.append({"start": start, "end": end, "text": hanzi_txt, "is_pinyin_only": is_pinyin_only})
+
+    result = []
+    for idx, cur in enumerate(staged):
+        if cur["is_pinyin_only"] or not cur["text"]:
+            # If adjacent Hanzi cue has same/overlapping timestamp, expand its window if needed and drop this Pinyin-only cue
+            for adj_idx in (idx - 1, idx + 1):
+                if 0 <= adj_idx < len(staged) and staged[adj_idx]["text"]:
+                    adj = staged[adj_idx]
+                    overlaps = (abs(cur["start"] - adj["start"]) <= 0.8) or (cur["start"] < adj["end"] and adj["start"] < cur["end"])
+                    if overlaps:
+                        adj["start"] = min(adj["start"], cur["start"])
+                        adj["end"] = max(adj["end"], cur["end"])
+                        break
+            continue
+        if not result or result[-1]["text"] != cur["text"]:
+            result.append({"start": cur["start"], "end": cur["end"], "text": cur["text"]})
+    return result
+
+
 def parse_vtt_to_cues(vtt_content: str):
     lines = vtt_content.replace("\r\n", "\n").split("\n")
     cues = []
@@ -80,12 +158,12 @@ def parse_vtt_to_cues(vtt_content: str):
                 if clean and (not text_lines or text_lines[-1] != clean):
                     text_lines.append(clean)
                 i += 1
-            full_text = " ".join(text_lines).strip()
-            if full_text and (not cues or cues[-1]["text"] != full_text):
+            full_text = "\n".join(text_lines).strip()
+            if full_text:
                 cues.append({"start": start, "end": end, "text": full_text})
         else:
             i += 1
-    return cues
+    return clean_and_merge_cues(cues)
 
 
 @app.get("/health")
@@ -200,6 +278,7 @@ def _fetch_via_gemini_youtube(video_id: str):
             s = round(float(item.get("start", 0.0) or 0.0), 2)
             e = round(max(s + 0.8, float(item.get("end", s + 3.0) or (s + 3.0))), 2)
             cues.append({"start": s, "end": e, "text": txt})
+        cues = clean_and_merge_cues(cues)
         if cues:
             return cues, None, ""
         return None, "no_captions", "Gemini không trích xuất được câu tiếng Trung nào."
@@ -239,13 +318,14 @@ def fetch_via_transcript_api(video_id: str):
         raw_items = transcript.fetch()
         cues = []
         for item in raw_items:
-            text = re.sub(r"\s+", " ", str(item.get("text", ""))).strip()
+            text = str(item.get("text", "")).strip()
             if not text:
                 continue
             start = round(float(item.get("start", 0.0)), 2)
             dur = float(item.get("duration", 2.0))
             end = round(max(start + 0.5, start + dur), 2)
             cues.append({"start": start, "end": end, "text": text})
+        cues = clean_and_merge_cues(cues)
         if cues:
             return cues, None, available_langs, ""
         return None, "no_captions", available_langs, "Transcript rỗng."
