@@ -3209,8 +3209,67 @@
       return cleanedParts.join(' ').trim();
     }
 
+    const MAX_VIDEO_DURATION_SEC = 900;
+    const MAX_CUES_PER_LESSON = 120;
+    const MAX_HANZI_PER_CUE = 60;
+    const MIN_HANZI_DENSITY_RATIO = 0.30;
+    const TRANSLATE_BATCH_SIZE = 25;
+
     function normalizeHanziForDedupe(text) {
       return String(text || '').replace(/[\s.,!?;:"'。！？，、；：“”‘’（）()《》【】—…·\-]+/g, '');
+    }
+
+    function clampCueHanzi(text, maxHanzi = MAX_HANZI_PER_CUE) {
+      if (!text) return '';
+      let hanziCount = 0;
+      const out = [];
+      for (const ch of String(text)) {
+        if (HANZI_CHAR_RE.test(ch)) {
+          if (hanziCount >= maxHanzi) break;
+          hanziCount++;
+        }
+        out.push(ch);
+      }
+      return out.join('').trim();
+    }
+
+    function checkTranscriptHanziDensity(rawCues, minRatio = MIN_HANZI_DENSITY_RATIO) {
+      let totalAlpha = 0;
+      let totalHanzi = 0;
+      for (const item of rawCues || []) {
+        const txt = typeof item === 'string' ? item : String(item?.text || '');
+        for (const ln of txt.replace(/\r\n/g, '\n').split('\n')) {
+          const lnClean = ln.trim();
+          if (!lnClean) continue;
+          if (!HANZI_CHAR_RE.test(lnClean) && TONED_PINYIN_RE.test(lnClean)) continue;
+          for (const ch of lnClean) {
+            if (HANZI_CHAR_RE.test(ch)) {
+              totalHanzi++;
+              totalAlpha++;
+            } else if (/[A-Za-zÀ-ỹ]/.test(ch)) {
+              totalAlpha++;
+            }
+          }
+        }
+      }
+      if (totalAlpha === 0) return { ok: false, ratio: 0 };
+      const ratio = totalHanzi / totalAlpha;
+      return { ok: ratio >= minRatio, ratio: Number(ratio.toFixed(4)) };
+    }
+
+    function applyTranscriptResourceGuards(rawCues) {
+      const density = checkTranscriptHanziDensity(rawCues);
+      if (!density.ok) {
+        return { ok: false, reason: 'low_chinese_density', message: 'Video không đủ mật độ tiếng Trung (tối thiểu 30%).', cues: [], trimmed: false };
+      }
+      const cleanedAll = cleanAndMergeCues(rawCues);
+      const withinDuration = cleanedAll.filter(c => Number(c.start || 0) < MAX_VIDEO_DURATION_SEC);
+      const trimmed = cleanedAll.length > MAX_CUES_PER_LESSON || withinDuration.length < cleanedAll.length;
+      const finalCues = withinDuration.slice(0, MAX_CUES_PER_LESSON).map(c => ({
+        ...c,
+        end: Math.min(MAX_VIDEO_DURATION_SEC, Number(c.end || 0))
+      }));
+      return { ok: true, cues: finalCues, trimmed, originalCount: cleanedAll.length };
     }
 
     function cleanAndMergeCues(rawCues) {
@@ -3264,7 +3323,8 @@
           }
         }
 
-        const cleanText = cur.text;
+        const cleanText = clampCueHanzi(cur.text, MAX_HANZI_PER_CUE);
+        if (!cleanText || !HANZI_CHAR_RE.test(cleanText)) continue;
         const entry = {
           start: cur.start,
           end: cur.end,
@@ -3340,8 +3400,8 @@
       let lastSource = 'backend';
       let lastError = '';
 
-      for (let start = 0; start < texts.length; start += 60) {
-        const chunk = texts.slice(start, start + 60);
+      for (let start = 0; start < texts.length; start += TRANSLATE_BATCH_SIZE) {
+        const chunk = texts.slice(start, start + TRANSLATE_BATCH_SIZE);
         try {
           const resp = await fetch(`${backendUrl}/api/translate`, {
             method: 'POST',
@@ -6085,7 +6145,7 @@
         return false;
       }
 
-      const estMin = Math.max(1, Number(document.getElementById('yt-est-minutes').value) || 3);
+      const estMin = Math.min(15, Math.max(1, Number(document.getElementById('yt-est-minutes').value) || 3));
       const totalSecs = estMin * 60;
       const chunkSecs = 300;
       const numBatches = totalSecs > chunkSecs ? Math.ceil(totalSecs / chunkSecs) : 1;
@@ -6406,17 +6466,26 @@
           throw emptyErr;
         }
 
-        editableCues = cleanAndMergeCues(
-          rawCues
-            .filter(c => c && typeof c.text === 'string' && c.text.trim())
-            .map(c => ({
-              start: Number(c.start) || 0,
-              end: Math.max((Number(c.start) || 0) + 1.0, Number(c.end) || (Number(c.start) || 0) + 3.0),
-              text: c.text.trim(),
-              translation: c.translation || '',
-              status: 'draft'
-            }))
-        );
+        const prepared = rawCues
+          .filter(c => c && typeof c.text === 'string' && c.text.trim())
+          .map(c => ({
+            start: Number(c.start) || 0,
+            end: Math.max((Number(c.start) || 0) + 1.0, Number(c.end) || (Number(c.start) || 0) + 3.0),
+            text: c.text.trim(),
+            translation: c.translation || '',
+            status: 'draft'
+          }));
+        const guard = applyTranscriptResourceGuards(prepared);
+        if (!guard.ok) {
+          setPipelineProgress(false);
+          showImportError(`<strong>Từ chối xử lý:</strong> ${escapeHtml(guard.message)}`);
+          showToast(guard.message);
+          return false;
+        }
+        editableCues = guard.cues;
+        if (guard.trimmed) {
+          showToast('Video dài hơn giới hạn 15 phút / 120 câu — đã tự động cắt lấy 120 câu đầu tiên.');
+        }
 
         if (!editableCues.length) {
           const emptyErr = new Error('BACKEND_EMPTY');
@@ -6769,6 +6838,15 @@
     }
 
     async function batchGeneratePinyinAndVi() {
+      const density = checkTranscriptHanziDensity(editableCues);
+      if (!density.ok) {
+        showToast('Video không đủ mật độ tiếng Trung (tối thiểu 30%).');
+        return;
+      }
+      if (editableCues.length > MAX_CUES_PER_LESSON) {
+        editableCues = editableCues.slice(0, MAX_CUES_PER_LESSON);
+        showToast('Đã tự động cắt lấy 120 câu đầu tiên trước khi gọi AI dịch.');
+      }
       const btn = document.getElementById('btn-ai-batch');
       const origHtml = btn.innerHTML;
       btn.disabled = true;

@@ -209,7 +209,8 @@ async function main() {
     assert.ok(!savedRec.cues[0].phonetic.includes('z h ù'), 'Pinyin must not be duplicated char-by-char');
     assert.equal(savedRec.plays_count, 1);
 
-    // Verify 22% bottom video mask toggle & auto-enable in Dictation tab
+    // Verify full-frame video mask toggle & auto-enable in Dictation tab
+    await page.evaluate(() => { clearTimeout(ytLoadTimeout); playerMode = 'youtube'; applyVideoMaskUI(); });
     assert.ok(await page.locator('#studio-video-mask').evaluate(el => el.classList.contains('hidden')), 'Mask starts hidden on sub tab');
     await page.click('#btn-video-mask');
     assert.ok(!(await page.locator('#studio-video-mask').evaluate(el => el.classList.contains('hidden'))), 'Mask becomes visible after toggle');

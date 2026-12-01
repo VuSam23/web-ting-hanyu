@@ -98,14 +98,64 @@ def clean_bilingual_cue_text(raw_text: str) -> str:
     return " ".join(cleaned_parts).strip()
 
 
+MAX_VIDEO_DURATION_SEC = 900
+MAX_CUES_PER_LESSON = 120
+MAX_HANZI_PER_CUE = 60
+MIN_HANZI_DENSITY_RATIO = 0.30
+
+
 def _normalize_hanzi_for_dedupe(text: str) -> str:
     return re.sub(r"[\s.,!?;:\"'。！？，、；：“”‘’（）()《》【】—…·\-]+", "", str(text or ""))
+
+
+def _clamp_cue_hanzi(text: str, max_hanzi: int = MAX_HANZI_PER_CUE) -> str:
+    if not text:
+        return ""
+    hanzi_count = 0
+    out_chars = []
+    for ch in text:
+        if _HANZI_RE.match(ch):
+            if hanzi_count >= max_hanzi:
+                break
+            hanzi_count += 1
+        out_chars.append(ch)
+    return "".join(out_chars).strip()
+
+
+def check_hanzi_density(raw_cues: list, min_ratio: float = MIN_HANZI_DENSITY_RATIO) -> tuple:
+    """
+    Check Hanzi character density across the transcript before calling AI.
+    Ignores toned-Pinyin-only lines so bilingual Pinyin+Hanzi captions are not penalized.
+    Returns (ok: bool, ratio: float).
+    """
+    total_alpha = 0
+    total_hanzi = 0
+    for item in raw_cues or []:
+        txt = str(item.get("text", "") if isinstance(item, dict) else item)
+        for ln in txt.replace("\r\n", "\n").split("\n"):
+            ln_clean = ln.strip()
+            if not ln_clean:
+                continue
+            # Skip pure toned-Pinyin lines in bilingual captions
+            if not _HANZI_RE.search(ln_clean) and _TONED_PINYIN_RE.search(ln_clean):
+                continue
+            for ch in ln_clean:
+                if _HANZI_RE.match(ch):
+                    total_hanzi += 1
+                    total_alpha += 1
+                elif ch.isalpha():
+                    total_alpha += 1
+    if total_alpha == 0:
+        return False, 0.0
+    ratio = total_hanzi / total_alpha
+    return ratio >= min_ratio, round(ratio, 4)
 
 
 def clean_and_merge_cues(raw_cues: list) -> list:
     """
     Clean bilingual Pinyin+Hanzi cues, drop non-Hanzi intro/outro cues,
-    and merge consecutive repeated cues (same Hanzi within <= 4s gap) into 1 cue with repeatCount.
+    merge consecutive repeated cues (same Hanzi within <= 4s gap) into 1 cue with repeatCount,
+    clamp each cue to <= 60 Hanzi, and enforce 15-minute / 120-cue limits.
     """
     if not raw_cues:
         return []
@@ -116,7 +166,10 @@ def clean_and_merge_cues(raw_cues: list) -> list:
             continue
         start = round(float(item.get("start", 0.0)), 2)
         end = round(max(start + 0.5, float(item.get("end", start + 2.0))), 2)
-        hanzi_txt = clean_bilingual_cue_text(raw_txt)
+        if start >= MAX_VIDEO_DURATION_SEC:
+            continue
+        end = min(end, float(MAX_VIDEO_DURATION_SEC))
+        hanzi_txt = _clamp_cue_hanzi(clean_bilingual_cue_text(raw_txt), MAX_HANZI_PER_CUE)
         is_pinyin_only = (not hanzi_txt) and bool(_TONED_PINYIN_RE.search(raw_txt) or _LATIN_ONLY_LINE_RE.match(raw_txt))
         staged.append({
             "start": start,
@@ -145,7 +198,7 @@ def clean_and_merge_cues(raw_cues: list) -> list:
             prev = result[-1]
             prev_norm = _normalize_hanzi_for_dedupe(prev["text"])
             if cur_norm and cur_norm == prev_norm and (cur["start"] - prev["end"]) <= 4.0:
-                prev["end"] = max(prev["end"], cur["end"])
+                prev["end"] = min(float(MAX_VIDEO_DURATION_SEC), max(prev["end"], cur["end"]))
                 prev["repeatCount"] = prev.get("repeatCount", 1) + cur["repeatCount"]
                 continue
 
@@ -153,6 +206,8 @@ def clean_and_merge_cues(raw_cues: list) -> list:
         if cur["repeatCount"] > 1:
             entry["repeatCount"] = cur["repeatCount"]
         result.append(entry)
+        if len(result) >= MAX_CUES_PER_LESSON:
+            break
     return result
 
 
@@ -338,6 +393,10 @@ def fetch_via_transcript_api(video_id: str):
             return None, reason, available_langs, ""
 
         raw_items = transcript.fetch()
+        raw_for_density = [{"text": str(item.get("text", ""))} for item in raw_items if str(item.get("text", "")).strip()]
+        density_ok, _ = check_hanzi_density(raw_for_density)
+        if not density_ok:
+            return None, "low_chinese_density", available_langs, "Video không đủ mật độ tiếng Trung (tối thiểu 30%)."
         cues = []
         for item in raw_items:
             text = str(item.get("text", "")).strip()

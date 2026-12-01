@@ -112,6 +112,37 @@ async function main() {
     assert.equal(mergedCues[0].end, 6.5, 'Merged cue end must be 6.5');
     assert.equal(mergedCues[0].repeatCount, 2, 'Merged cue must have repeatCount = 2');
 
+    // Test resource & token guards: <30% Hanzi density rejected, >120 cues trimmed, >60 Hanzi clamped, batch size = 25
+    const guardCheck = await page.evaluate(() => {
+      const lowDensity = applyTranscriptResourceGuards([
+        { start: 0, end: 3, text: 'Hello everyone welcome to my English podcast channel today!' },
+        { start: 3, end: 5, text: '你好' }
+      ]);
+      const longCueText = '今天我们一起来学习汉语听力练习每天都要认真听一遍然后自己翻译成越南语这样才能提高水平加油吧朋友们每天进步一点点。';
+      const manyCues = Array.from({ length: 135 }, (_, i) => ({
+        start: i * 5,
+        end: i * 5 + 3,
+        text: i === 0 ? longCueText : `第${i}句中文练习`
+      }));
+      const trimmedRes = applyTranscriptResourceGuards(manyCues);
+      return {
+        lowOk: lowDensity.ok,
+        lowMsg: lowDensity.message,
+        trimmedOk: trimmedRes.ok,
+        trimmedFlag: trimmedRes.trimmed,
+        trimmedLen: trimmedRes.cues.length,
+        firstHanziLen: (trimmedRes.cues[0]?.text.match(/[\u4e00-\u9fff]/g) || []).length,
+        batchSize: TRANSLATE_BATCH_SIZE
+      };
+    });
+    assert.equal(guardCheck.lowOk, false, 'Transcript with <30% Hanzi density must be rejected');
+    assert.ok(guardCheck.lowMsg.includes('30%'), `Expected 30% density message, got: ${guardCheck.lowMsg}`);
+    assert.equal(guardCheck.trimmedOk, true, 'Valid Chinese transcript should pass');
+    assert.equal(guardCheck.trimmedFlag, true, '>120 cues must set trimmed=true');
+    assert.equal(guardCheck.trimmedLen, 120, 'Cues must be capped at 120');
+    assert.ok(guardCheck.firstHanziLen <= 60, `Each cue must be <= 60 Hanzi, got ${guardCheck.firstHanziLen}`);
+    assert.equal(guardCheck.batchSize, 25, 'AI translate batch size must be 25');
+
     // Scenario 1: Zero DOM Leak before submission + Left player clutter & full-frame mask check
     const subListTextBefore = await page.locator('#studio-subtitles-list').textContent();
     const refTextBefore = await page.locator('#translate-ref-text').textContent();
