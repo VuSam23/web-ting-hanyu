@@ -129,40 +129,43 @@ def _clamp_cue_hanzi(text: str, max_hanzi: int = MAX_HANZI_PER_CUE) -> str:
 
 def check_hanzi_density(raw_cues: list, min_ratio: float = MIN_HANZI_DENSITY_RATIO) -> tuple:
     """
-    Check language purity & Hanzi density before calling AI.
-    Rejects JP/KR (>5% Kana/Hangul) and non-Chinese (<30% Hanzi).
-    Ignores toned-Pinyin-only lines so bilingual Pinyin+Hanzi captions are not penalized.
+    1) Check JP/KR (>5% Hiragana/Katakana/Hangul) on RAW original text first.
+    2) Measure Chinese coverage by CUE ratio: (cues with >= 2 Hanzi) / (total non-empty cues).
     Returns (ok: bool, ratio: float, reason: str, message: str).
     """
     total_alpha = 0
-    total_hanzi = 0
     total_jp_kr = 0
+    valid_cues = 0
+    chinese_cues = 0
+
     for item in raw_cues or []:
-        txt = str(item.get("text", "") if isinstance(item, dict) else item)
-        for ln in txt.replace("\r\n", "\n").split("\n"):
-            ln_clean = ln.strip()
-            if not ln_clean:
-                continue
-            if not _HANZI_RE.search(ln_clean) and _TONED_PINYIN_RE.search(ln_clean):
-                continue
-            for ch in ln_clean:
-                if _HANZI_RE.match(ch):
-                    total_hanzi += 1
-                    total_alpha += 1
-                elif _JP_KR_RE.match(ch):
-                    total_jp_kr += 1
-                    total_alpha += 1
-                elif ch.isalpha():
-                    total_alpha += 1
-    if total_alpha == 0:
-        return False, 0.0, "low_chinese_density", "Video này không phải nội dung tiếng Trung (độ phủ Hán tự < 30%)."
-    jp_kr_ratio = total_jp_kr / total_alpha
-    if jp_kr_ratio > 0.05:
-        return False, round(total_hanzi / total_alpha, 4), "non_chinese_jp_kr", "Video này chứa nhiều ký tự tiếng Nhật/Hàn (> 5%) — không phải nội dung tiếng Trung."
-    ratio = total_hanzi / total_alpha
-    if ratio < min_ratio:
-        return False, round(ratio, 4), "low_chinese_density", "Video này không phải nội dung tiếng Trung (độ phủ Hán tự < 30%)."
-    return True, round(ratio, 4), "", ""
+        txt = str(item.get("text", "") if isinstance(item, dict) else item).strip()
+        if not txt:
+            continue
+        valid_cues += 1
+        for ch in txt:
+            if _JP_KR_RE.match(ch):
+                total_jp_kr += 1
+                total_alpha += 1
+            elif _HANZI_RE.match(ch) or ch.isalpha():
+                total_alpha += 1
+
+        hanzi_clean = clean_bilingual_cue_text(txt)
+        hanzi_count = len(_HANZI_RE.findall(hanzi_clean))
+        if hanzi_count >= 2:
+            chinese_cues += 1
+
+    if total_alpha > 0 and (total_jp_kr / total_alpha) > 0.05:
+        ratio = round(chinese_cues / valid_cues, 4) if valid_cues else 0.0
+        return False, ratio, "non_chinese_jp_kr", "Video này chứa nhiều ký tự tiếng Nhật/Hàn (> 5%) — không phải nội dung tiếng Trung."
+
+    if valid_cues == 0:
+        return False, 0.0, "low_chinese_density", "Video này không phải nội dung tiếng Trung (độ phủ câu tiếng Trung < 30%)."
+
+    cue_ratio = chinese_cues / valid_cues
+    if cue_ratio < min_ratio:
+        return False, round(cue_ratio, 4), "low_chinese_density", "Video này không phải nội dung tiếng Trung (độ phủ câu tiếng Trung < 30%)."
+    return True, round(cue_ratio, 4), "", ""
 
 
 def clean_and_merge_cues(raw_cues: list) -> list:
@@ -403,8 +406,7 @@ def fetch_via_transcript_api(video_id: str):
                         break
 
         if not transcript:
-            reason = "no_chinese_captions" if available_langs else "no_captions"
-            return None, reason, available_langs, ""
+            return None, "no_zh_caption", available_langs, "Không tìm thấy phụ đề tiếng Trung có sẵn — hãy thử Phương án A (Gemini), B (Audio/Video) hoặc D (Dán phụ đề thủ công)."
 
         raw_items = transcript.fetch()
         raw_for_density = [{"text": str(item.get("text", ""))} for item in raw_items if str(item.get("text", "")).strip()]
@@ -508,8 +510,9 @@ def fetch_captions(req: FetchRequest, request: Request):
         t1_cues, t1_reason, t1_langs, t1_detail = fetch_via_transcript_api(video_id)
         if t1_cues:
             return {"ok": True, "source": "youtube_transcript_api", "cues": _filter_cues_by_range(t1_cues, req.start_sec, req.end_sec)}
-        if t1_reason == "no_chinese_captions" and t1_langs:
-            return _error_response(404, "transcript_api", "no_chinese_captions", t1_langs, t1_detail)
+        if t1_reason in ("no_zh_caption", "no_chinese_captions", "non_chinese_jp_kr", "low_chinese_density"):
+            status = 422 if t1_reason in ("non_chinese_jp_kr", "low_chinese_density") else 404
+            return _error_response(status, "transcript_api", t1_reason, t1_langs, t1_detail)
         last_reason = t1_reason or "unknown"
         last_detail = t1_detail
         last_langs = t1_langs
@@ -551,9 +554,15 @@ def fetch_captions(req: FetchRequest, request: Request):
             last_status = 429 if last_reason == "rate_limited" else (403 if last_reason in ("blocked_bot", "private") else 502)
 
         if not probe_failed:
-            # Nếu có phụ đề ngôn ngữ khác nhưng không có tiếng Trung -> trả về no_chinese_captions ngay
-            if available_langs and not _has_chinese_lang(available_langs):
-                return _error_response(404, "ytdlp_subs", "no_chinese_captions", available_langs, "")
+            # Nếu không có phụ đề tiếng Trung -> trả về no_zh_caption ngay, KHÔNG tự gọi Whisper/Gemini đốt token
+            if not available_langs or not _has_chinese_lang(available_langs):
+                return _error_response(
+                    404,
+                    "ytdlp_subs",
+                    "no_zh_caption",
+                    available_langs,
+                    "Không tìm thấy phụ đề tiếng Trung có sẵn — hãy thử Phương án A (Gemini), B (Audio/Video) hoặc D (Dán phụ đề thủ công).",
+                )
 
             # Nếu có phụ đề tiếng Trung -> tải phụ đề .vtt và KHÔNG tải âm thanh
             if available_langs and _has_chinese_lang(available_langs):

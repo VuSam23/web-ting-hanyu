@@ -112,15 +112,23 @@ async function main() {
     assert.equal(mergedCues[0].end, 6.5, 'Merged cue end must be 6.5');
     assert.equal(mergedCues[0].repeatCount, 2, 'Merged cue must have repeatCount = 2');
 
-    // Test resource & token guards: <30% Hanzi density rejected, >5% JP/KR rejected, >120 cues trimmed, >60 Hanzi clamped, batch size = 25
+    // Test 5 language/cue-ratio filter cases: (1) English, (2) vi-only no_zh_caption UI, (3) JP Kanji+Kana >5%, (4) Instrumental [Âm nhạc], (5) 3-line HSK bilingual
     const guardCheck = await page.evaluate(() => {
-      const lowDensity = applyTranscriptResourceGuards([
+      const englishOnly = applyTranscriptResourceGuards([
         { start: 0, end: 3, text: 'Hello everyone welcome to my English podcast channel today!' },
-        { start: 3, end: 5, text: '你好' }
+        { start: 3, end: 6, text: 'Let us practice listening together.' }
       ]);
-      const jpKrRejected = applyTranscriptResourceGuards([
-        { start: 0, end: 3, text: '日本語のテストです。こんにちは！' },
-        { start: 3, end: 5, text: '한국어 테스트입니다.' }
+      const noZhHtml = formatBackendCaptionErrorHtml({ reason: 'no_zh_caption', available_langs: ['vi'] });
+      const jpKanjiKana = applyTranscriptResourceGuards([
+        { start: 0, end: 3, text: '日本の経済新聞を読みますか。' },
+        { start: 3, end: 5, text: '東京の天気はとてもいいです。' }
+      ]);
+      const instrumental = applyTranscriptResourceGuards([
+        { start: 0, end: 3, text: '[Âm nhạc]' },
+        { start: 3, end: 6, text: '[Music]' }
+      ]);
+      const hsk3Line = applyTranscriptResourceGuards([
+        { start: 0, end: 4, text: 'wǒ jīn nián shí bā suì le.\n我今年十八岁了。\nNăm nay tôi mười tám tuổi.' }
       ]);
       const longCueText = '今天我们一起来学习汉语听力练习每天都要认真听一遍然后自己翻译成越南语这样才能提高水平加油吧朋友们每天进步一点点。';
       const manyCues = Array.from({ length: 135 }, (_, i) => ({
@@ -130,10 +138,13 @@ async function main() {
       }));
       const trimmedRes = applyTranscriptResourceGuards(manyCues);
       return {
-        lowOk: lowDensity.ok,
-        lowMsg: lowDensity.message,
-        jpKrOk: jpKrRejected.ok,
-        jpKrReason: jpKrRejected.reason,
+        enOk: englishOnly.ok,
+        noZhHasMsg: noZhHtml.includes('Không tìm thấy phụ đề tiếng Trung có sẵn'),
+        jpOk: jpKanjiKana.ok,
+        jpReason: jpKanjiKana.reason,
+        instOk: instrumental.ok,
+        hskOk: hsk3Line.ok,
+        hskText: hsk3Line.cues[0]?.text || '',
         trimmedOk: trimmedRes.ok,
         trimmedFlag: trimmedRes.trimmed,
         trimmedLen: trimmedRes.cues.length,
@@ -141,10 +152,13 @@ async function main() {
         batchSize: TRANSLATE_BATCH_SIZE
       };
     });
-    assert.equal(guardCheck.lowOk, false, 'Transcript with <30% Hanzi density must be rejected');
-    assert.ok(guardCheck.lowMsg.includes('30%'), `Expected 30% density message, got: ${guardCheck.lowMsg}`);
-    assert.equal(guardCheck.jpKrOk, false, 'Transcript with >5% JP/KR chars must be rejected');
-    assert.equal(guardCheck.jpKrReason, 'non_chinese_jp_kr', 'Expected non_chinese_jp_kr reason');
+    assert.equal(guardCheck.enOk, false, 'Case 1: Pure English must be rejected');
+    assert.equal(guardCheck.noZhHasMsg, true, 'Case 2: vi-only must show no_zh_caption message');
+    assert.equal(guardCheck.jpOk, false, 'Case 3: Japanese with Kanji + >5% Kana must be rejected');
+    assert.equal(guardCheck.jpReason, 'non_chinese_jp_kr', 'Case 3: Expected non_chinese_jp_kr reason');
+    assert.equal(guardCheck.instOk, false, 'Case 4: Instrumental [Âm nhạc]/[Music] must be rejected');
+    assert.equal(guardCheck.hskOk, true, 'Case 5: 3-line HSK bilingual cue must PASS');
+    assert.equal(guardCheck.hskText, '我今年十八岁了。', 'Case 5: Must extract clean Hanzi 我今年十八岁了。');
     assert.equal(guardCheck.trimmedOk, true, 'Valid Chinese transcript should pass');
     assert.equal(guardCheck.trimmedFlag, true, '>120 cues must set trimmed=true');
     assert.equal(guardCheck.trimmedLen, 120, 'Cues must be capped at 120');
