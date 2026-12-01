@@ -113,20 +113,47 @@ async function main() {
     await page.evaluate(() => togglePlayerMode());
     assert.ok(await page.locator('#studio-video-mask').evaluate(el => el.classList.contains('hidden')), 'Mask must auto-hide in Audio TTS fallback mode');
 
-    // Single-Cue Auto-Stop test: play Cue 1 near end -> auto-pauses at cue.end, stays on Cue 1, focuses input
-    await page.click('#translate-cue-pills button[data-tr-cue-pill="0"]');
+    // Single-Cue Lock & Autoplay E2E test:
+    // (1) Autoplay=OFF by default in Luyện dịch: Play Cue 1 -> pauses at end, stays on Cue 1; Play 2nd time -> rewinds to Cue 1 start
+    assert.equal(await page.locator('#btn-autoplay-toggle').getAttribute('aria-pressed'), 'false', 'Autoplay must default to OFF in Luyện dịch');
+    await page.click('#studio-play-btn');
     await page.evaluate(() => { simCurrentTime = 4.8; });
     await page.waitForTimeout(350);
-    const playbackState = await page.evaluate(() => ({
+    const playbackState1 = await page.evaluate(() => ({
       isPlaying,
       currentCueIdx,
       playingCueIdx,
       activeId: document.activeElement?.id || ''
     }));
-    assert.equal(playbackState.isPlaying, false, 'Player must auto-pause at end of Cue 1');
-    assert.equal(playbackState.currentCueIdx, 0, 'currentCueIdx must stay on Cue 1 (0)');
-    assert.equal(playbackState.playingCueIdx, 0, 'playingCueIdx must stay on Cue 1 (0)');
-    assert.equal(playbackState.activeId, 'studio-translate-input', 'Translation input should be auto-focused after Cue 1 ends');
+    assert.equal(playbackState1.isPlaying, false, 'Player must auto-pause at end of Cue 1');
+    assert.equal(playbackState1.currentCueIdx, 0, 'currentCueIdx must stay on Cue 1 (0)');
+    assert.equal(playbackState1.playingCueIdx, 0, 'playingCueIdx must stay on Cue 1 (0)');
+    assert.equal(playbackState1.activeId, 'studio-translate-input', 'Translation input should be auto-focused after Cue 1 ends');
+
+    // Click Play 2nd time -> rewinds to Cue 1 start and stays on Cue 1
+    await page.click('#studio-play-btn');
+    const replayState = await page.evaluate(() => ({ isPlaying, currentCueIdx, simCurrentTime }));
+    assert.equal(replayState.isPlaying, true, '2nd Play click should start replaying Cue 1');
+    assert.equal(replayState.currentCueIdx, 0, '2nd Play click must stay on Cue 1');
+    assert.ok(replayState.simCurrentTime < 1.0, `2nd Play click must rewind to Cue 1 start, got ${replayState.simCurrentTime}`);
+    await page.evaluate(() => pausePlayback());
+
+    // (2) Click "Tiếp →" -> moves to Cue 2
+    await page.click('#panel-studio-translate button:has-text("Tiếp →")');
+    assert.equal(await page.evaluate(() => currentCueIdx), 1, 'Clicking Tiếp → must advance to Cue 2 (1)');
+    await page.evaluate(() => pausePlayback());
+
+    // (3) Toggle Autoplay=ON -> plays Cue 1 and automatically advances to Cue 2
+    await page.click('#btn-autoplay-toggle');
+    assert.equal(await page.locator('#btn-autoplay-toggle').getAttribute('aria-pressed'), 'true', 'Autoplay should now be ON');
+    await page.click('#translate-cue-pills button[data-tr-cue-pill="0"]');
+    await page.evaluate(() => { simCurrentTime = 4.85; });
+    await page.waitForTimeout(350);
+    assert.equal(await page.evaluate(() => currentCueIdx), 1, 'With Autoplay=ON, player must advance to Cue 2 automatically');
+    await page.evaluate(() => pausePlayback());
+    await page.click('#translate-cue-pills button[data-tr-cue-pill="0"]');
+    await page.evaluate(() => pausePlayback());
+    await page.click('#btn-autoplay-toggle'); // restore OFF for remaining assertions
 
     await page.evaluate(() => { playerMode = 'youtube'; applyVideoMaskUI(); });
     assert.ok(!(await page.locator('#studio-video-mask').evaluate(el => el.classList.contains('hidden'))), 'Mask restores when returning to YouTube video mode');
@@ -163,7 +190,7 @@ async function main() {
     await page.click('#translate-cue-pills button[data-tr-cue-pill="1"]');
     await page.click('#btn-tr-submit');
     const refTextCue2 = await page.locator('#translate-ref-text').textContent();
-    assert.ok(refTextCue2.includes('<script>alert(1)</script>'), 'XSS payload must render as literal plain text');
+    assert.ok(refTextCue2.includes('<script>alert(1)</script>'), `XSS payload must render as literal plain text, got: ${refTextCue2}`);
     assert.equal(alertTriggered, false, 'XSS alert must NOT execute');
     const scriptCountInRef = await page.locator('#translate-ref-text script').count();
     assert.equal(scriptCountInRef, 0, 'No <script> element may be injected into DOM');

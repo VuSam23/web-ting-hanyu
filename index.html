@@ -755,6 +755,10 @@
               <i data-lucide="eye-off" class="w-3.5 h-3.5"></i>
               <span class="hidden sm:inline">Che phụ đề video</span>
             </button>
+            <button type="button" id="btn-autoplay-toggle" onclick="togglePracticeAutoplay()" aria-pressed="true" class="min-h-[36px] px-2.5 py-1 rounded-lg bg-teal-600 hover:bg-teal-500 text-white border border-teal-500 text-[11px] font-semibold shrink-0 inline-flex items-center gap-1 transition-colors" title="Tự động phát tiếp sang câu sau (Autoplay)">
+              <i data-lucide="repeat" class="w-3.5 h-3.5"></i>
+              <span>Autoplay</span>
+            </button>
             <button type="button" id="btn-speed-cycle" onclick="cyclePlaybackRate()" class="min-w-[44px] min-h-[36px] px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-mono text-xs font-bold shrink-0 transition-colors" title="Đổi tốc độ (0.75x → 1.0x → 1.25x)">1.0x</button>
             <div class="relative shrink-0">
               <button type="button" id="btn-player-gear" onclick="document.getElementById('player-gear-popover').classList.toggle('hidden')" aria-label="Cài đặt phát" title="Đồng bộ Sub & Auto-Pause" class="min-w-[36px] min-h-[36px] p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 flex items-center justify-center">
@@ -4272,7 +4276,7 @@
       const cues = currentLesson.cues;
       const curCue = cues[playingCueIdx];
 
-      const shouldSingleCueStop = autoPause || studioTab === 'translate' || studioTab === 'dictation';
+      const shouldSingleCueStop = autoPause || !practiceAutoplay;
       if (isPlaying && curCue && effectiveTime >= curCue.end - 0.06) {
         if (loopCue) {
           seekToTime(Math.max(0, curCue.start - subtitleOffset), true);
@@ -4292,6 +4296,12 @@
         }
       }
       if (shouldSingleCueStop && !isPlaying) return;
+      if (!practiceAutoplay) {
+        if (isPlaying && playerMode === 'fallback' && lastSpokenFallbackCueIdx !== playingCueIdx) {
+          speakFallbackCue(playingCueIdx);
+        }
+        return;
+      }
 
       let foundIdx = cues.findIndex(c => effectiveTime >= c.start && effectiveTime < c.end);
       if (foundIdx === -1 && cues.length) {
@@ -4325,7 +4335,7 @@
         pausePlayback();
       } else {
         const curCue = currentLesson.cues[currentCueIdx];
-        if ((studioTab === 'translate' || studioTab === 'dictation') && curCue && simCurrentTime >= curCue.end - 0.08) {
+        if (!practiceAutoplay && curCue) {
           jumpToCue(currentCueIdx, true);
           return;
         }
@@ -4550,10 +4560,13 @@
       });
       if (tab === 'dictation' || tab === 'translate') {
         videoMaskActive = true;
+        practiceAutoplay = false;
       } else {
         videoMaskActive = videoMaskManual;
+        practiceAutoplay = true;
       }
       applyVideoMaskUI();
+      applyAutoplayUI();
       const cuePillsEl = document.getElementById('studio-cue-pills');
       if (cuePillsEl) cuePillsEl.classList.toggle('hidden', tab === 'dictation' || tab === 'translate');
       if (tab === 'translate') {
@@ -4566,6 +4579,21 @@
 
     let videoMaskManual = false;
     let videoMaskActive = false;
+    let practiceAutoplay = true;
+
+    function applyAutoplayUI() {
+      const btn = document.getElementById('btn-autoplay-toggle');
+      if (!btn) return;
+      btn.setAttribute('aria-pressed', practiceAutoplay ? 'true' : 'false');
+      btn.className = practiceAutoplay
+        ? 'min-h-[36px] px-2.5 py-1 rounded-lg bg-teal-600 hover:bg-teal-500 text-white border border-teal-500 text-[11px] font-semibold shrink-0 inline-flex items-center gap-1 transition-colors'
+        : 'min-h-[36px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-[11px] font-semibold shrink-0 inline-flex items-center gap-1 transition-colors';
+    }
+
+    function togglePracticeAutoplay() {
+      practiceAutoplay = !practiceAutoplay;
+      applyAutoplayUI();
+    }
 
     function applyVideoMaskUI() {
       const maskEl = document.getElementById('studio-video-mask');
