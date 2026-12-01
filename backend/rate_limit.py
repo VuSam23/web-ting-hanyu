@@ -66,3 +66,4 @@ def consume_daily_ai_batch(count: int = 1) -> None:
                 detail=f"Hệ thống đã chạm trần {MAX_DAILY_AI_BATCHES} lô xử lý AI trong ngày để bảo vệ hạn mức. Vui lòng thử lại vào ngày mai.",
             )
         _GLOBAL_DAILY_AI_BATCHES += count
+

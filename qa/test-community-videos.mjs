@@ -243,12 +243,12 @@ async function main() {
     await page.evaluate(() => { clearTimeout(ytLoadTimeout); ytReady = true; playerMode = 'youtube'; applyVideoMaskUI(); });
     assert.ok(await page.locator('#studio-video-mask').evaluate(el => el.classList.contains('hidden')), 'Mask starts hidden on sub tab');
     await page.evaluate(() => { playerMode = 'youtube'; toggleVideoMask(); });
-    const maskDbg = await page.evaluate(() => ({
+    const maskState = await page.evaluate(() => ({
       videoMaskActive,
-      playerMode,
-      maskCls: document.getElementById('studio-video-mask')?.className
+      hasHidden: document.getElementById('studio-video-mask')?.classList.contains('hidden')
     }));
-    assert.ok(!(await page.locator('#studio-video-mask').evaluate(el => el.classList.contains('hidden'))), `Mask becomes visible after toggle: ${JSON.stringify(maskDbg)}`);
+    assert.equal(maskState.videoMaskActive, true, 'videoMaskActive must be true after toggle');
+    assert.equal(maskState.hasHidden, false, 'Mask becomes visible after toggle');
     await page.evaluate(() => { playerMode = 'youtube'; toggleVideoMask(); });
     await page.click('#tab-studio-dictation');
     await page.evaluate(() => { playerMode = 'youtube'; applyVideoMaskUI(); });
