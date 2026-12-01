@@ -25,6 +25,9 @@ ALLOWED_CATEGORIES = [
     "Khác",
 ]
 
+MAX_TITLE_LEN = 200
+MAX_CUES_BYTES = 150000
+VIDEO_ID_RE = re.compile(r"^[a-zA-Z0-9_-]{11}$")
 _STORE_LOCK = threading.Lock()
 
 
@@ -72,41 +75,55 @@ def _supabase_request(
         return json.loads(raw) if raw else []
 
 
-def _read_json_store() -> Dict[str, Dict[str, Any]]:
+def _read_json_store() -> List[Dict[str, Any]]:
     path = _resolve_db_path()
     if not os.path.exists(path):
-        return {}
+        return []
     try:
         with open(path, "r", encoding="utf-8") as f:
             data = json.load(f)
-        if isinstance(data, dict):
-            return data
         if isinstance(data, list):
-            return {str(item["video_id"]): item for item in data if isinstance(item, dict) and item.get("video_id")}
+            return [item for item in data if isinstance(item, dict) and item.get("video_id")]
+        if isinstance(data, dict):
+            return [item for item in data.values() if isinstance(item, dict) and item.get("video_id")]
     except Exception:
-        return {}
-    return {}
+        return []
+    return []
 
 
-def _write_json_store(store: Dict[str, Dict[str, Any]]) -> None:
+def _write_json_store(records: List[Dict[str, Any]]) -> None:
     path = _resolve_db_path()
     os.makedirs(os.path.dirname(path), exist_ok=True)
     tmp_path = f"{path}.tmp"
     with open(tmp_path, "w", encoding="utf-8") as f:
-        json.dump(store, f, ensure_ascii=False, indent=2)
+        json.dump(records, f, ensure_ascii=False, indent=2)
     os.replace(tmp_path, path)
 
 
 def _normalize_video_id(raw: str) -> str:
     val = (raw or "").strip()
-    if re.fullmatch(r"[A-Za-z0-9_-]{11}", val):
+    if VIDEO_ID_RE.fullmatch(val):
         return val
     m = re.search(r"(?:v=|/v/|youtu\.be/|/embed/|/shorts/|/live/)([A-Za-z0-9_-]{11})", val)
     return m.group(1) if m else ""
 
 
+def _cache_priority_key(rec: Dict[str, Any]):
+    status_rank = 0 if rec.get("status") == "reviewed" else 1
+    return (status_rank, -int(rec.get("version") or 1), -int(rec.get("created_at") or 0))
+
+
+def _pick_best_visible(records: List[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
+    visible = [r for r in records if not r.get("hidden", False)]
+    if not visible:
+        return None
+    visible.sort(key=_cache_priority_key)
+    return visible[0]
+
+
 def _normalize_record(record: Dict[str, Any]) -> Dict[str, Any]:
     vid = str(record.get("video_id", "")).strip()
+    lang = str(record.get("lang") or "zh").strip() or "zh"
     cues = record.get("cues") if isinstance(record.get("cues"), list) else []
     duration_sec = record.get("duration_sec")
     if duration_sec is None or float(duration_sec or 0) <= 0:
@@ -115,9 +132,15 @@ def _normalize_record(record: Dict[str, Any]) -> Dict[str, Any]:
     if category not in ALLOWED_CATEGORIES:
         category = "Khác"
     hsk_level = str(record.get("hsk_level") or "HSK 3").strip() or "HSK 3"
+    status = "reviewed" if record.get("status") == "reviewed" else "ai_draft"
+    title = str(record.get("title") or f"Bài học YouTube ({vid})").strip()[:MAX_TITLE_LEN]
     return {
         "video_id": vid,
-        "title": str(record.get("title") or f"Bài học YouTube ({vid})").strip(),
+        "lang": lang,
+        "version": max(1, int(record.get("version") or 1)),
+        "status": status,
+        "hidden": bool(record.get("hidden", False)),
+        "title": title,
         "thumbnail_url": str(record.get("thumbnail_url") or f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg").strip(),
         "duration_sec": round(float(duration_sec or 0), 2),
         "hsk_level": hsk_level,
@@ -125,7 +148,19 @@ def _normalize_record(record: Dict[str, Any]) -> Dict[str, Any]:
         "plays_count": max(1, int(record.get("plays_count") or 1)),
         "created_at": int(record.get("created_at") or int(time.time() * 1000)),
         "cues": cues,
+        "tingflow_lesson": record.get("tingflow_lesson"),
     }
+
+
+def _validate_payload_limits(vid: str, title: str, cues_data: List[Dict[str, Any]]) -> None:
+    if not VIDEO_ID_RE.fullmatch(vid):
+        raise HTTPException(status_code=400, detail="video_id must match ^[a-zA-Z0-9_-]{11}$")
+    clean_title = (title or "").strip()
+    if len(clean_title) < 1 or len(clean_title) > MAX_TITLE_LEN:
+        raise HTTPException(status_code=400, detail=f"title length must be between 1 and {MAX_TITLE_LEN} characters")
+    cues_bytes = len(json.dumps(cues_data, ensure_ascii=False).encode("utf-8"))
+    if cues_bytes > MAX_CUES_BYTES:
+        raise HTTPException(status_code=413, detail=f"cues payload exceeds {MAX_CUES_BYTES} bytes limit")
 
 
 class CueItem(BaseModel):
@@ -138,43 +173,70 @@ class CueItem(BaseModel):
 
 class CommunityVideoCreate(BaseModel):
     video_id: str
+    lang: str = "zh"
+    status: str = "reviewed"
     title: str = ""
     thumbnail_url: Optional[str] = None
     duration_sec: Optional[float] = None
     hsk_level: str = "HSK 3"
     category: str = "Khác"
+    create_new_version: bool = False
     cues: List[CueItem] = Field(default_factory=list)
+    tingflow_lesson: Optional[Dict[str, Any]] = None
 
 
-def _get_all_records() -> List[Dict[str, Any]]:
+def _get_all_best_records(lang: Optional[str] = None) -> List[Dict[str, Any]]:
     cfg = _supabase_config()
     if cfg:
         try:
-            rows = _supabase_request("GET", f"{cfg['table']}?select=*")
+            lang_q = f"&lang=eq.{urllib.parse.quote(lang, safe='')}" if lang else ""
+            rows = _supabase_request(
+                "GET",
+                f"{cfg['table']}?select=*&hidden=eq.false{lang_q}",
+            )
             if isinstance(rows, list):
-                return [_normalize_record(r) for r in rows if r.get("video_id")]
+                grouped: Dict[tuple, List[Dict[str, Any]]] = {}
+                for r in rows:
+                    if r.get("video_id"):
+                        norm = _normalize_record(r)
+                        grouped.setdefault((norm["video_id"], norm["lang"]), []).append(norm)
+                return [best for recs in grouped.values() if (best := _pick_best_visible(recs))]
         except Exception:
             pass
+
     with _STORE_LOCK:
-        store = _read_json_store()
-        return [_normalize_record(v) for v in store.values() if v.get("video_id")]
+        raw_list = [_normalize_record(r) for r in _read_json_store() if r.get("video_id")]
+    grouped_local: Dict[tuple, List[Dict[str, Any]]] = {}
+    for norm in raw_list:
+        if lang and norm["lang"] != lang:
+            continue
+        grouped_local.setdefault((norm["video_id"], norm["lang"]), []).append(norm)
+    return [best for recs in grouped_local.values() if (best := _pick_best_visible(recs))]
 
 
-def _get_record_by_id(video_id: str) -> Optional[Dict[str, Any]]:
+def _get_best_record_by_id(video_id: str, lang: str = "zh") -> Optional[Dict[str, Any]]:
     cfg = _supabase_config()
     if cfg:
         try:
             q_id = urllib.parse.quote(video_id, safe="")
-            rows = _supabase_request("GET", f"{cfg['table']}?video_id=eq.{q_id}&limit=1")
+            q_lang = urllib.parse.quote(lang, safe="")
+            rows = _supabase_request(
+                "GET",
+                f"{cfg['table']}?video_id=eq.{q_id}&lang=eq.{q_lang}&hidden=eq.false",
+            )
             if isinstance(rows, list) and rows:
-                return _normalize_record(rows[0])
+                return _pick_best_visible([_normalize_record(r) for r in rows])
             return None
         except Exception:
             pass
+
     with _STORE_LOCK:
-        store = _read_json_store()
-        found = store.get(video_id)
-        return _normalize_record(found) if found else None
+        matches = [
+            _normalize_record(r)
+            for r in _read_json_store()
+            if r.get("video_id") == video_id and (r.get("lang") or "zh") == lang
+        ]
+    return _pick_best_visible(matches)
 
 
 @router.get("/api/videos")
@@ -182,9 +244,10 @@ def list_community_videos(
     category: Optional[str] = Query(default=None),
     hsk_level: Optional[str] = Query(default=None),
     q: Optional[str] = Query(default=None),
+    lang: Optional[str] = Query(default=None),
     sort: str = Query(default="newest"),
 ):
-    items = _get_all_records()
+    items = _get_all_best_records(lang=lang)
 
     cat_filter = (category or "").strip()
     if cat_filter and cat_filter.lower() not in ("all", "toàn bộ"):
@@ -214,14 +277,14 @@ def list_community_videos(
 
 
 @router.get("/api/videos/{video_id}")
-def get_community_video(video_id: str):
+def get_community_video(video_id: str, lang: str = Query(default="zh")):
     vid = _normalize_video_id(video_id)
     if not vid:
         return JSONResponse(
             status_code=400,
             content={"ok": False, "exists": False, "detail": "Invalid YouTube video_id"},
         )
-    found = _get_record_by_id(vid)
+    found = _get_best_record_by_id(vid, lang=lang or "zh")
     if not found:
         return JSONResponse(
             status_code=404,
@@ -235,68 +298,92 @@ def save_or_increment_community_video(payload: CommunityVideoCreate):
     vid = _normalize_video_id(payload.video_id)
     if not vid:
         raise HTTPException(status_code=400, detail="Invalid YouTube video_id")
+    lang = (payload.lang or "zh").strip() or "zh"
+    req_status = "reviewed" if payload.status == "reviewed" else "ai_draft"
+    cues_data = [c.model_dump() for c in payload.cues if c.text and c.text.strip()]
 
     cfg = _supabase_config()
     if cfg:
         try:
-            existing = _get_record_by_id(vid)
-            if existing:
-                new_plays = existing["plays_count"] + 1
-                q_id = urllib.parse.quote(vid, safe="")
-                _supabase_request(
-                    "PATCH",
-                    f"{cfg['table']}?video_id=eq.{q_id}",
-                    {"plays_count": new_plays},
-                    {"Prefer": "return=representation"},
+            existing = _get_best_record_by_id(vid, lang=lang)
+            should_insert_new_version = (
+                not existing
+                or payload.create_new_version
+                or (existing.get("status") == "ai_draft" and req_status == "reviewed" and bool(cues_data))
+            )
+            if not should_insert_new_version and existing:
+                rpc_res = _supabase_request(
+                    "POST",
+                    "rpc/increment_community_video_plays",
+                    {"p_video_id": vid, "p_lang": lang},
                 )
-                existing["plays_count"] = new_plays
+                if isinstance(rpc_res, dict) and rpc_res.get("video_id"):
+                    return {"ok": True, "created": False, "duplicate": True, "video": _normalize_record(rpc_res)}
+                existing["plays_count"] = existing["plays_count"] + 1
                 return {"ok": True, "created": False, "duplicate": True, "video": existing}
 
-            cues_data = [c.model_dump() for c in payload.cues if c.text and c.text.strip()]
             if not cues_data:
                 raise HTTPException(status_code=400, detail="cues must not be empty for new video")
-            record = _normalize_record(
-                {
-                    "video_id": vid,
-                    "title": payload.title,
-                    "thumbnail_url": payload.thumbnail_url,
-                    "duration_sec": payload.duration_sec,
-                    "hsk_level": payload.hsk_level,
-                    "category": payload.category,
-                    "plays_count": 1,
-                    "created_at": int(time.time() * 1000),
-                    "cues": cues_data,
-                }
-            )
-            _supabase_request(
+            title_val = (payload.title or f"Bài học YouTube ({vid})").strip()
+            _validate_payload_limits(vid, title_val, cues_data)
+            rpc_row = _supabase_request(
                 "POST",
-                cfg["table"],
-                record,
-                {"Prefer": "return=representation"},
+                "rpc/publish_community_video",
+                {
+                    "p_video_id": vid,
+                    "p_title": title_val,
+                    "p_cues": cues_data,
+                    "p_lang": lang,
+                    "p_status": req_status,
+                    "p_thumbnail_url": payload.thumbnail_url or f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg",
+                    "p_duration_sec": payload.duration_sec or 0,
+                    "p_hsk_level": payload.hsk_level or "HSK 3",
+                    "p_category": payload.category or "Khác",
+                    "p_tingflow_lesson": payload.tingflow_lesson,
+                },
             )
-            return {"ok": True, "created": True, "duplicate": False, "video": record}
+            if isinstance(rpc_row, dict) and rpc_row.get("video_id"):
+                return {"ok": True, "created": True, "duplicate": False, "video": _normalize_record(rpc_row)}
         except HTTPException:
             raise
         except Exception:
             pass
 
     with _STORE_LOCK:
-        store = _read_json_store()
-        if vid in store:
-            existing = _normalize_record(store[vid])
-            existing["plays_count"] = existing["plays_count"] + 1
-            store[vid] = existing
-            _write_json_store(store)
-            return {"ok": True, "created": False, "duplicate": True, "video": existing}
+        records = [_normalize_record(r) for r in _read_json_store() if r.get("video_id")]
+        same_pair = [r for r in records if r["video_id"] == vid and r["lang"] == lang]
+        best_existing = _pick_best_visible(same_pair)
 
-        cues_data = [c.model_dump() for c in payload.cues if c.text and c.text.strip()]
+        should_insert_new_version = (
+            not best_existing
+            or payload.create_new_version
+            or (best_existing.get("status") == "ai_draft" and req_status == "reviewed" and bool(cues_data))
+        )
+
+        if not should_insert_new_version and best_existing:
+            for r in records:
+                if r["video_id"] == vid and r["lang"] == lang and r["version"] == best_existing["version"]:
+                    r["plays_count"] = r["plays_count"] + 1
+                    best_existing = r
+                    break
+            _write_json_store(records)
+            return {"ok": True, "created": False, "duplicate": True, "video": best_existing}
+
         if not cues_data:
             raise HTTPException(status_code=400, detail="cues must not be empty for new video")
+
+        title_val = (payload.title or f"Bài học YouTube ({vid})").strip()
+        _validate_payload_limits(vid, title_val, cues_data)
+        next_version = max((r["version"] for r in same_pair), default=0) + 1
 
         record = _normalize_record(
             {
                 "video_id": vid,
-                "title": payload.title,
+                "lang": lang,
+                "version": next_version,
+                "status": req_status,
+                "hidden": False,
+                "title": title_val,
                 "thumbnail_url": payload.thumbnail_url,
                 "duration_sec": payload.duration_sec,
                 "hsk_level": payload.hsk_level,
@@ -304,8 +391,9 @@ def save_or_increment_community_video(payload: CommunityVideoCreate):
                 "plays_count": 1,
                 "created_at": int(time.time() * 1000),
                 "cues": cues_data,
+                "tingflow_lesson": payload.tingflow_lesson,
             }
         )
-        store[vid] = record
-        _write_json_store(store)
+        records.append(record)
+        _write_json_store(records)
         return {"ok": True, "created": True, "duplicate": False, "video": record}

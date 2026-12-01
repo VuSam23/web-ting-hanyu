@@ -120,6 +120,10 @@ function startMockCommunityBackend() {
           }
           const rec = {
             video_id: vid,
+            lang: body.lang || 'zh',
+            version: 1,
+            status: body.status || 'reviewed',
+            hidden: false,
             title: body.title || `Video ${vid}`,
             thumbnail_url: body.thumbnail_url || `https://i.ytimg.com/vi/${vid}/hqdefault.jpg`,
             duration_sec: body.duration_sec || 8.2,
@@ -127,7 +131,8 @@ function startMockCommunityBackend() {
             category: body.category || 'Khác',
             plays_count: 1,
             created_at: Date.now(),
-            cues: body.cues || []
+            cues: body.cues || [],
+            tingflow_lesson: body.tingflow_lesson || null
           };
           store.set(vid, rec);
           res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -194,6 +199,8 @@ async function main() {
     assert.equal(savedRec.title, 'Podcast Luyện Nghe HSK 2');
     assert.equal(savedRec.category, 'Podcast');
     assert.equal(savedRec.hsk_level, 'HSK 2');
+    assert.equal(savedRec.status, 'reviewed');
+    assert.ok(savedRec.tingflow_lesson && Array.isArray(savedRec.tingflow_lesson.sentences), 'Published payload should include validated tingflow_lesson');
     assert.equal(savedRec.plays_count, 1);
 
     // 2. Verify Community Library Card, Thumbnail, Search & Category Chips

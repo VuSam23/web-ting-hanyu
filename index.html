@@ -3249,31 +3249,63 @@
 
     function getLocalCommunityRecords() {
       const raw = safeStorageGet(STORAGE_COMMUNITY_VIDEOS, []);
-      return Array.isArray(raw) ? raw.filter(r => r && r.video_id) : [];
+      return Array.isArray(raw) ? raw.filter(r => r && r.video_id && !r.hidden) : [];
+    }
+
+    function pickBestCommunityRecord(records) {
+      const visible = (records || []).filter(r => r && !r.hidden);
+      if (!visible.length) return null;
+      visible.sort((a, b) => {
+        const sa = a.status === 'reviewed' ? 0 : 1;
+        const sb = b.status === 'reviewed' ? 0 : 1;
+        if (sa !== sb) return sa - sb;
+        const va = Number(a.version || 1);
+        const vb = Number(b.version || 1);
+        if (vb !== va) return vb - va;
+        return Number(b.created_at || 0) - Number(a.created_at || 0);
+      });
+      return visible[0];
     }
 
     function saveLocalCommunityRecord(payload) {
       if (!payload || !payload.video_id) return null;
-      const list = getLocalCommunityRecords();
-      const idx = list.findIndex(r => r.video_id === payload.video_id);
-      if (idx >= 0) {
-        const existing = { ...list[idx], plays_count: Math.max(1, Number(list[idx].plays_count || 1)) + 1 };
-        list[idx] = existing;
+      const list = Array.isArray(safeStorageGet(STORAGE_COMMUNITY_VIDEOS, []))
+        ? safeStorageGet(STORAGE_COMMUNITY_VIDEOS, [])
+        : [];
+      const lang = payload.lang || 'zh';
+      const samePair = list.filter(r => r && r.video_id === payload.video_id && (r.lang || 'zh') === lang);
+      const best = pickBestCommunityRecord(samePair);
+      const hasCues = Array.isArray(payload.cues) && payload.cues.length > 0;
+      const reqStatus = payload.status === 'ai_draft' ? 'ai_draft' : 'reviewed';
+      const shouldCreateVersion = !best || payload.create_new_version || (best.status === 'ai_draft' && reqStatus === 'reviewed' && hasCues);
+
+      if (!shouldCreateVersion && best) {
+        const idx = list.findIndex(r => r.video_id === best.video_id && (r.lang || 'zh') === (best.lang || 'zh') && Number(r.version || 1) === Number(best.version || 1));
+        const updated = { ...best, plays_count: Math.max(1, Number(best.plays_count || 1)) + 1 };
+        if (idx >= 0) list[idx] = updated;
         safeStorageSet(STORAGE_COMMUNITY_VIDEOS, list);
-        return existing;
+        return updated;
       }
-      const cues = Array.isArray(payload.cues) ? payload.cues : [];
+
+      if (!hasCues) return null;
+      const cues = payload.cues;
       const dur = Number(payload.duration_sec) || (cues.length ? Number(cues[cues.length - 1].end || 0) : 0);
+      const nextVersion = samePair.reduce((mx, r) => Math.max(mx, Number(r.version || 1)), 0) + 1;
       const record = {
         video_id: payload.video_id,
-        title: payload.title || `Bài học YouTube (${payload.video_id})`,
+        lang,
+        version: nextVersion,
+        status: reqStatus,
+        hidden: false,
+        title: String(payload.title || `Bài học YouTube (${payload.video_id})`).trim().slice(0, 200),
         thumbnail_url: payload.thumbnail_url || `https://i.ytimg.com/vi/${payload.video_id}/hqdefault.jpg`,
         duration_sec: Math.round(dur * 100) / 100,
         hsk_level: payload.hsk_level || 'HSK 3',
         category: payload.category || 'Khác',
         plays_count: Math.max(1, Number(payload.plays_count || 1)),
         created_at: Number(payload.created_at) || Date.now(),
-        cues
+        cues,
+        tingflow_lesson: payload.tingflow_lesson || null
       };
       list.unshift(record);
       safeStorageSet(STORAGE_COMMUNITY_VIDEOS, list);
@@ -3366,28 +3398,60 @@
         }
       } catch (_) {}
 
-      const localHit = getLocalCommunityRecords().find(r => r.video_id === videoId)
-        || communityVideosCache.find(r => r.video_id === videoId);
-      return localHit || null;
+      const localMatches = getLocalCommunityRecords().filter(r => r.video_id === videoId);
+      const cacheMatches = communityVideosCache.filter(r => r.video_id === videoId);
+      return pickBestCommunityRecord([...localMatches, ...cacheMatches]);
     }
 
     async function publishCommunityVideo(lesson) {
       const videoId = lesson?.youtubeId || lesson?.video_id || '';
-      if (!videoId || !Array.isArray(lesson?.cues) || !lesson.cues.length) return null;
+      if (!/^[a-zA-Z0-9_-]{11}$/.test(videoId) || !Array.isArray(lesson?.cues) || !lesson.cues.length) return null;
+
+      const cleanTitle = String(lesson.title || `Bài học YouTube (${videoId})`).trim().slice(0, 200);
+      const cuesList = lesson.cues.map(c => ({
+        start: Number(c.start) || 0,
+        end: Math.max((Number(c.start) || 0) + 0.5, Number(c.end) || (Number(c.start) || 0) + 2),
+        text: String(c.text || '').trim(),
+        phonetic: String(c.phonetic || ''),
+        translation: String(c.translation || '')
+      }));
+
+      const cuesByteLen = new TextEncoder().encode(JSON.stringify(cuesList)).length;
+      if (cuesByteLen > 150000) {
+        showToast('Bài học vượt quá giới hạn dung lượng kho chung (150KB).');
+        return null;
+      }
+
+      const tingflowPayload = buildTingflowLessonPayload({
+        title: cleanTitle,
+        level: lesson.level || lesson.hsk_level || 'HSK 3',
+        stage: lesson.stage || 2,
+        recommendedSpeed: lesson.recommended_speed || 1.0,
+        sourceType: 'youtube',
+        youtubeId: videoId,
+        duration: Number(lesson.duration || lesson.duration_sec || cuesList[cuesList.length - 1]?.end || 0),
+        cues: cuesList
+      });
+
+      if (typeof window.validateLesson === 'function') {
+        const check = window.validateLesson(tingflowPayload);
+        if (!check?.valid) {
+          showToast(`JSON chưa đạt chuẩn Tingflow: ${(check?.errors || []).slice(0, 2).join('; ')}`);
+          return null;
+        }
+      }
+
       const payload = {
         video_id: videoId,
-        title: lesson.title || `Bài học YouTube (${videoId})`,
+        lang: 'zh',
+        status: 'reviewed',
+        title: cleanTitle,
         thumbnail_url: lesson.thumbnail_url || `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
-        duration_sec: Number(lesson.duration || lesson.duration_sec || lesson.cues[lesson.cues.length - 1]?.end || 0),
+        duration_sec: Number(lesson.duration || lesson.duration_sec || cuesList[cuesList.length - 1]?.end || 0),
         hsk_level: lesson.level || lesson.hsk_level || 'HSK 3',
         category: lesson.category || 'Khác',
-        cues: lesson.cues.map(c => ({
-          start: Number(c.start) || 0,
-          end: Number(c.end) || 1,
-          text: String(c.text || '').trim(),
-          phonetic: String(c.phonetic || ''),
-          translation: String(c.translation || '')
-        }))
+        cues: cuesList,
+        tingflow_lesson: tingflowPayload
       };
       const localSaved = saveLocalCommunityRecord(payload);
       if (localSaved) upsertCommunityCache(localSaved);
@@ -6781,7 +6845,9 @@
       gradeHanziDictation,
       gradePinyinDictation
     } from './js/core/dictationSlots.js';
+    import { validateLesson } from './qa/validator.js';
     window.TingCore = { extractTargetHanziChars, gradeHanziDictation, gradePinyinDictation };
+    window.validateLesson = validateLesson;
   </script>
 </body>
 </html>

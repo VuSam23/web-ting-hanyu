@@ -22,7 +22,8 @@
 
 ## backend/
 - `backend/main.py`: FastAPI server (`/api/translate`, `/api/videos`, health, YouTube transcript extraction)
-- `backend/community_store.py`: Community video shared store (`GET /api/videos`, `GET /api/videos/{video_id}`, `POST /api/videos`, JSON/Supabase persistence)
+- `backend/community_store.py`: Community video store (`GET /api/videos`, `POST /api/videos`, size guards, `reviewed > ai_draft` + `version` cache priority)
+- `supabase/schema.sql`: PostgreSQL schema (`CHECK` size/ID guards, `MAX(version)+1` trigger/RPC, RLS append-only, `community_videos_cache` view)
 - `backend/translate.py`: Gemini/backend translation & batching helper
 - `backend/requirements.txt`, `backend/Dockerfile`, `backend/start-backend.bat`
 
