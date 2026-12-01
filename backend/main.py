@@ -54,6 +54,8 @@ whisper_model = WhisperModel("tiny", device="cpu", compute_type="int8")
 class FetchRequest(BaseModel):
     youtube_url: str
     use_whisper_fallback: bool = True
+    start_sec: Optional[float] = None
+    end_sec: Optional[float] = None
 
 
 _HANZI_RE = re.compile(r"[\u4e00-\u9fff]")
@@ -419,6 +421,16 @@ def _has_chinese_lang(langs):
     return any(l.lower() in zh_lower or l.lower().startswith("zh") for l in langs)
 
 
+def _filter_cues_by_range(cues: list, start_sec: Optional[float], end_sec: Optional[float]) -> list:
+    if not cues:
+        return []
+    if start_sec is None and end_sec is None:
+        return cues
+    s_min = float(start_sec) if start_sec is not None else 0.0
+    e_max = float(end_sec) if end_sec is not None else float("inf")
+    return [c for c in cues if float(c.get("start", 0)) >= s_min and float(c.get("start", 0)) < e_max][:MAX_CUES_PER_LESSON]
+
+
 @app.post("/api/fetch-captions")
 def fetch_captions(req: FetchRequest):
     url = req.youtube_url.strip()
@@ -436,7 +448,7 @@ def fetch_captions(req: FetchRequest):
     if video_id:
         t1_cues, t1_reason, t1_langs, t1_detail = fetch_via_transcript_api(video_id)
         if t1_cues:
-            return {"ok": True, "source": "youtube_transcript_api", "cues": t1_cues}
+            return {"ok": True, "source": "youtube_transcript_api", "cues": _filter_cues_by_range(t1_cues, req.start_sec, req.end_sec)}
         if t1_reason == "no_chinese_captions" and t1_langs:
             return _error_response(404, "transcript_api", "no_chinese_captions", t1_langs, t1_detail)
         last_reason = t1_reason or "unknown"

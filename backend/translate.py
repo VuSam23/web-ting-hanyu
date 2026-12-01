@@ -2,6 +2,7 @@ import os
 import re
 import time
 import json
+import asyncio
 from collections import defaultdict, deque
 from typing import List, Optional
 from fastapi import APIRouter, HTTPException, Request
@@ -84,14 +85,28 @@ def _is_invalid_model_error(exc: Exception) -> bool:
     )
 
 
-def _translate_via_gemini(texts: List[str]) -> tuple[Optional[List[str]], Optional[str]]:
+def _translate_via_gemini(
+    texts: List[str],
+    context_only: Optional[List[str]] = None,
+    batch_ids: Optional[List[int]] = None,
+) -> tuple[Optional[List[str]], Optional[str]]:
     if not genai_client or not texts:
         return None, None
-    items = "\n".join(f"{i + 1}. {t}" for i, t in enumerate(texts))
-    prompt = BATCH_PROMPT.format(n=len(texts), items=items)
+    ids = batch_ids if (batch_ids and len(batch_ids) == len(texts)) else list(range(1, len(texts) + 1))
+    items = "\n".join(f"[id={ids[i]}] {t}" for i, t in enumerate(texts))
+    context_block = ""
+    if context_only:
+        ctx_lines = "\n".join(f"- {c}" for c in context_only[-2:] if str(c).strip())
+        if ctx_lines:
+            context_block = (
+                "Ngữ cảnh 2 câu trước đó (CHỈ ĐỂ THAM KHẢO NGÔI XƯNG VÀ MẠCH HỘI THOẠI, "
+                "TUYỆT ĐỐI KHÔNG DỊCH LẠI VÀ KHÔNG ĐƯA VÀO MẢNG KẾT QUẢ):\n"
+                f"{ctx_lines}\n\n"
+            )
+    prompt = context_block + BATCH_PROMPT.format(n=len(texts), items=items)
     model_name = _get_gemini_model()
 
-    for _ in range(3):
+    for attempt in range(3):
         try:
             resp = genai_client.models.generate_content(
                 model=model_name,
@@ -110,6 +125,8 @@ def _translate_via_gemini(texts: List[str]) -> tuple[Optional[List[str]], Option
         except Exception as exc:
             if _is_invalid_model_error(exc):
                 return None, "invalid_model"
+            if attempt < 2:
+                time.sleep(1.5)
             continue
     return None, None
 
@@ -142,10 +159,12 @@ MAX_TRANSLATE_CHARS = 6000
 
 class TranslateRequest(BaseModel):
     texts: List[str] = Field(..., max_length=MAX_TRANSLATE_ITEMS)
+    context_only: List[str] = Field(default_factory=list, max_length=4)
+    batch_ids: Optional[List[int]] = None
 
 
 @router.post("/api/translate")
-def api_translate(req: TranslateRequest, request: Request):
+async def api_translate(req: TranslateRequest, request: Request):
     _check_rate_limit(request)
     raw_texts = [t.strip() for t in req.texts]
     if sum(len(t) for t in raw_texts) > MAX_TRANSLATE_CHARS:
@@ -171,16 +190,19 @@ def api_translate(req: TranslateRequest, request: Request):
 
     source_used = "cache"
     if uncached_texts:
-        # Chia thành các lô tối đa 15 câu để Gemini ổn định thứ tự
-        batch_size = 15
+        batch_size = 25
         translated_all: List[str] = []
         used_gemini = False
         used_fallback = False
 
         invalid_model_err = False
         for start in range(0, len(uncached_texts), batch_size):
+            if start > 0:
+                await asyncio.sleep(1.5)
             chunk = uncached_texts[start : start + batch_size]
-            gem_res, gem_err = _translate_via_gemini(chunk)
+            ctx = uncached_texts[max(0, start - 2) : start] if start > 0 else req.context_only
+            b_ids = req.batch_ids[start : start + batch_size] if (req.batch_ids and len(req.batch_ids) >= start + len(chunk)) else None
+            gem_res, gem_err = _translate_via_gemini(chunk, context_only=ctx, batch_ids=b_ids)
             if gem_err == "invalid_model":
                 invalid_model_err = True
             if gem_res is not None:

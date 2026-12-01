@@ -1643,9 +1643,18 @@
                 <input id="wiz-backend-url" type="text" value="" oninput="saveBackendUrlConfig(this.value)" placeholder="https://web-ting-hanyu.onrender.com" class="w-56 px-2.5 py-1 border border-gray-300 rounded-lg text-xs font-mono outline-none focus:ring-2 focus:ring-emerald-500">
               </label>
               <label class="flex items-center gap-1.5">
-                Thời lượng ước tính (phút, nếu >5p để chia lô):
-                <input id="yt-est-minutes" type="number" min="1" max="120" value="3" class="w-16 px-2 py-1 border border-gray-300 rounded-lg text-xs">
+                Thời lượng ước tính (phút):
+                <input id="yt-est-minutes" type="number" min="1" max="180" value="3" oninput="onYtEstMinutesChange(this.value)" class="w-16 px-2 py-1 border border-gray-300 rounded-lg text-xs">
               </label>
+              <div id="yt-time-range-box" class="hidden flex flex-wrap items-center gap-2 px-2.5 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-900">
+                <span class="font-semibold">Video &gt;12p — Chọn đoạn cắt (tối đa 120 câu):</span>
+                <label class="inline-flex items-center gap-1">Từ phút
+                  <input id="yt-start-min" type="number" min="0" max="180" value="0" class="w-14 px-1.5 py-0.5 border border-amber-300 rounded bg-white text-xs font-mono">
+                </label>
+                <label class="inline-flex items-center gap-1">Đến phút
+                  <input id="yt-end-min" type="number" min="1" max="180" value="12" class="w-14 px-1.5 py-0.5 border border-amber-300 rounded bg-white text-xs font-mono">
+                </label>
+              </div>
             </div>
 
             <!-- Community Cache-First Hit Banner -->
@@ -1769,6 +1778,7 @@
             </div>
           </div>
           <!-- HSK Distribution Stats Bar & Translation Guide -->
+          <div id="ai-batch-progress" class="hidden p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold"></div>
           <div id="wiz-hsk-stats" class="p-3 rounded-xl bg-gray-50 border border-gray-200 space-y-1.5 text-xs"></div>
           <div id="s3-translation-guide" class="hidden p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-900 text-xs">
             <strong>Hướng dẫn:</strong> Bấm <strong>"AI Tự động tạo Pinyin &amp; Dịch Tiếng Việt"</strong> ở trên để dịch tự động (gắn nhãn <em>AI nháp</em>), hoặc sửa trực tiếp từng câu, chỉnh mốc giờ và bấm <strong>Đã duyệt</strong> trước khi lưu/xuất JSON.
@@ -3257,17 +3267,27 @@
       return { ok: ratio >= minRatio, ratio: Number(ratio.toFixed(4)) };
     }
 
-    function applyTranscriptResourceGuards(rawCues) {
-      const density = checkTranscriptHanziDensity(rawCues);
+    function applyTranscriptResourceGuards(rawCues, rangeOpts = {}) {
+      const hasCustomRange = Number.isFinite(rangeOpts.startSec) || Number.isFinite(rangeOpts.endSec);
+      const startSec = Number.isFinite(rangeOpts.startSec) ? Math.max(0, rangeOpts.startSec) : 0;
+      const endSec = Number.isFinite(rangeOpts.endSec) ? Math.max(startSec + 1, rangeOpts.endSec) : MAX_VIDEO_DURATION_SEC;
+
+      const rangedRaw = hasCustomRange
+        ? (rawCues || []).filter(c => Number(c?.start || 0) >= startSec && Number(c?.start || 0) < endSec)
+        : (rawCues || []);
+
+      const density = checkTranscriptHanziDensity(rangedRaw);
       if (!density.ok) {
         return { ok: false, reason: 'low_chinese_density', message: 'Video không đủ mật độ tiếng Trung (tối thiểu 30%).', cues: [], trimmed: false };
       }
-      const cleanedAll = cleanAndMergeCues(rawCues);
-      const withinDuration = cleanedAll.filter(c => Number(c.start || 0) < MAX_VIDEO_DURATION_SEC);
+      const cleanedAll = cleanAndMergeCues(rangedRaw);
+      const withinDuration = hasCustomRange
+        ? cleanedAll
+        : cleanedAll.filter(c => Number(c.start || 0) < MAX_VIDEO_DURATION_SEC);
       const trimmed = cleanedAll.length > MAX_CUES_PER_LESSON || withinDuration.length < cleanedAll.length;
       const finalCues = withinDuration.slice(0, MAX_CUES_PER_LESSON).map(c => ({
         ...c,
-        end: Math.min(MAX_VIDEO_DURATION_SEC, Number(c.end || 0))
+        end: hasCustomRange ? Number(c.end || 0) : Math.min(MAX_VIDEO_DURATION_SEC, Number(c.end || 0))
       }));
       return { ok: true, cues: finalCues, trimmed, originalCount: cleanedAll.length };
     }
@@ -3393,37 +3413,74 @@
     }
 
     const TRANSLATE_CACHE = {};
-    async function translateBatchViaBackend(texts) {
+    const TRANSLATE_BATCH_COOLDOWN_MS = 1500;
+    const TRANSLATE_BATCH_MAX_RETRIES = 2;
+
+    async function translateBatchViaBackend(texts, options = {}) {
       if (!Array.isArray(texts) || !texts.length) return { translations: [], draft: true, source: 'empty' };
       const backendUrl = getBackendUrl();
       const allTranslations = [];
       let lastSource = 'backend';
       let lastError = '';
+      const totalBatches = Math.ceil(texts.length / TRANSLATE_BATCH_SIZE);
 
       for (let start = 0; start < texts.length; start += TRANSLATE_BATCH_SIZE) {
+        const batchIndex = Math.floor(start / TRANSLATE_BATCH_SIZE) + 1;
         const chunk = texts.slice(start, start + TRANSLATE_BATCH_SIZE);
-        try {
-          const resp = await fetch(`${backendUrl}/api/translate`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ texts: chunk })
+        const contextOnly = start >= 2 ? texts.slice(start - 2, start) : texts.slice(0, start);
+        const batchIds = chunk.map((_, idx) => start + idx + 1);
+
+        if (typeof options.onProgress === 'function') {
+          options.onProgress({
+            batchIndex,
+            totalBatches,
+            startCue: start + 1,
+            endCue: start + chunk.length
           });
-          if (!resp.ok) {
-            const errData = await resp.json().catch(() => ({}));
-            throw new Error(errData.detail || `HTTP ${resp.status}`);
+        }
+
+        let batchSuccess = false;
+        for (let attempt = 0; attempt <= TRANSLATE_BATCH_MAX_RETRIES; attempt++) {
+          try {
+            const resp = await fetch(`${backendUrl}/api/translate`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                texts: chunk,
+                context_only: contextOnly,
+                batch_ids: batchIds
+              })
+            });
+            if (!resp.ok) {
+              const errData = await resp.json().catch(() => ({}));
+              throw new Error(errData.detail || `HTTP ${resp.status}`);
+            }
+            const data = await resp.json();
+            const trList = Array.isArray(data.translations) ? data.translations : null;
+            if (!trList || trList.length !== chunk.length) {
+              throw new Error('INVALID_BATCH_JSON');
+            }
+            for (let i = 0; i < chunk.length; i++) {
+              const tr = (trList[i] || '').trim();
+              if (tr) TRANSLATE_CACHE[chunk[i]] = tr;
+              allTranslations.push(tr);
+            }
+            if (data.source) lastSource = data.source;
+            if (data.error) lastError = data.error;
+            batchSuccess = true;
+            break;
+          } catch (e) {
+            lastError = e.message || 'Lỗi kết nối máy chủ dịch.';
+            if (attempt < TRANSLATE_BATCH_MAX_RETRIES) {
+              await new Promise(r => setTimeout(r, TRANSLATE_BATCH_COOLDOWN_MS));
+            }
           }
-          const data = await resp.json();
-          const trList = Array.isArray(data.translations) ? data.translations : [];
-          for (let i = 0; i < chunk.length; i++) {
-            const tr = (trList[i] || '').trim();
-            if (tr) TRANSLATE_CACHE[chunk[i]] = tr;
-            allTranslations.push(tr);
-          }
-          if (data.source) lastSource = data.source;
-          if (data.error) lastError = data.error;
-        } catch (e) {
-          lastError = e.message || 'Lỗi kết nối máy chủ dịch.';
+        }
+        if (!batchSuccess) {
           for (let i = 0; i < chunk.length; i++) allTranslations.push('');
+        }
+        if (start + TRANSLATE_BATCH_SIZE < texts.length) {
+          await new Promise(r => setTimeout(r, TRANSLATE_BATCH_COOLDOWN_MS));
         }
       }
       return { translations: allTranslations, draft: true, source: lastSource, error: lastError };
@@ -6399,6 +6456,20 @@
       `;
     }
 
+    function onYtEstMinutesChange(val) {
+      const mins = Number(val) || 0;
+      const box = document.getElementById('yt-time-range-box');
+      if (box) box.classList.toggle('hidden', mins <= 12);
+    }
+
+    function getYtSelectedTimeRange() {
+      const estMin = Number(document.getElementById('yt-est-minutes')?.value || 3);
+      if (estMin <= 12) return { hasRange: false, startSec: undefined, endSec: undefined };
+      const sMin = Math.max(0, Number(document.getElementById('yt-start-min')?.value || 0));
+      const eMin = Math.max(sMin + 1, Number(document.getElementById('yt-end-min')?.value || 12));
+      return { hasRange: true, startSec: sMin * 60, endSec: eMin * 60 };
+    }
+
     async function runBackendFetchCaptions(autoCascade = false) {
       clearImportError();
       const ytUrl = document.getElementById('import-yt-url').value.trim();
@@ -6446,10 +6517,16 @@
         setPipelineProgress(true, 45, 'Đang trích xuất phụ đề từ máy chủ...');
         const fetchCtrl = new AbortController();
         const fetchTid = setTimeout(() => fetchCtrl.abort(), 60000);
+        const range = getYtSelectedTimeRange();
+        const fetchBody = { youtube_url: ytUrl, use_whisper_fallback: true };
+        if (range.hasRange) {
+          fetchBody.start_sec = range.startSec;
+          fetchBody.end_sec = range.endSec;
+        }
         const resp = await fetch(`${backendUrl}/api/fetch-captions`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ youtube_url: ytUrl, use_whisper_fallback: true }),
+          body: JSON.stringify(fetchBody),
           signal: fetchCtrl.signal
         });
         clearTimeout(fetchTid);
@@ -6475,7 +6552,7 @@
             translation: c.translation || '',
             status: 'draft'
           }));
-        const guard = applyTranscriptResourceGuards(prepared);
+        const guard = applyTranscriptResourceGuards(prepared, range.hasRange ? { startSec: range.startSec, endSec: range.endSec } : {});
         if (!guard.ok) {
           setPipelineProgress(false);
           showImportError(`<strong>Từ chối xử lý:</strong> ${escapeHtml(guard.message)}`);
@@ -6864,8 +6941,19 @@
         }
       }
 
+      const progEl = document.getElementById('ai-batch-progress');
       if (needTranslateTexts.length > 0) {
-        const res = await translateBatchViaBackend(needTranslateTexts);
+        if (progEl) {
+          progEl.classList.remove('hidden');
+          progEl.textContent = 'Đang chuẩn bị dịch theo lô 25 câu...';
+        }
+        const res = await translateBatchViaBackend(needTranslateTexts, {
+          onProgress: ({ batchIndex, totalBatches, startCue, endCue }) => {
+            const msg = `Đang xử lý phần ${batchIndex}/${totalBatches} (câu ${startCue}–${endCue})...`;
+            btn.textContent = msg;
+            if (progEl) progEl.textContent = msg;
+          }
+        });
         const trList = res.translations || [];
         for (let k = 0; k < needTranslateIndices.length; k++) {
           const cueIdx = needTranslateIndices[k];
@@ -6879,6 +6967,7 @@
         }
       }
 
+      if (progEl) progEl.classList.add('hidden');
       renderStep3Cues();
       btn.disabled = false;
       btn.innerHTML = origHtml;
