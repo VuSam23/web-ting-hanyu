@@ -22,7 +22,7 @@
 - `styles/dictation.css` (189L) & `styles/grammar.css` (203L): HanFlow-themed dictation slots & grammar cards
 
 ## backend/
-- `backend/main.py`: FastAPI server (`/api/translate`, `/api/videos`, health, YT extraction, `check_hanzi_density` JP/KR >5% & <30% Hanzi, `_detect_chinese_audio_via_samples` + Whisper post-check, IP rate limit)
+- `backend/main.py`: FastAPI server (`/api/translate`, `/api/videos`, health, YT extraction, `no_zh_caption` guard, `check_hanzi_density` raw JP/KR >5% + cue-ratio >=30%, `_detect_chinese_audio_via_samples` + Whisper post-check, IP rate limit)
 - `backend/rate_limit.py`: Shared IP hourly (10/h) & daily (25/d) rate limiter + global `MAX_DAILY_AI_BATCHES` (300/d) ceiling
 - `backend/community_store.py`: Community video store (`GET /api/videos`, `POST /api/videos`, 5-part `(video_id, start_sec, end_sec, lang, version)` key, size guards)
 - `supabase/schema.sql`: PostgreSQL schema (`CHECK` size/ID/segment guards, 5-part `UNIQUE`, `MAX(version)+1` trigger/RPC, RLS append-only)
@@ -33,5 +33,6 @@
 - `qa/test-player-sync.mjs`: Playwright E2E suite (YT controls=0, subtitle sync, offset, tones, Tingflow JSON export)
 - `qa/test-community-videos.mjs`: Playwright E2E suite (Community Video Library: Create Video A -> Save -> Paste Video A URL -> Instant Cache-First Open without AI)
 - `qa/test-translation-mode.mjs`: Playwright E2E suite (Luyện dịch Trung → Việt: Zero-DOM-leak, IME guard, keyword hints vs `ai_draft` warning, XSS-safe `textContent`)
+- `qa/test-repeat-detection.mjs`: Playwright E2E suite (0-token repeat clusters, fuzzy Levenshtein, speaker/gap guards, Step 2 banner, Dictation skip)
 - `qa/validator.js`: Lesson schema validator
 - `qa/MANUAL_CHECKLIST.md`: Manual QA checklist
