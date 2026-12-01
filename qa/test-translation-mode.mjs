@@ -101,12 +101,19 @@ async function main() {
     await page.click('#tab-studio-translate');
     await page.waitForSelector('#panel-studio-translate:not(.hidden)');
 
-    // Scenario 1: Zero DOM Leak before submission
+    // Scenario 1: Zero DOM Leak before submission + Left player clutter & mask fallback check
     const subListTextBefore = await page.locator('#studio-subtitles-list').textContent();
     const refTextBefore = await page.locator('#translate-ref-text').textContent();
     assert.ok(!subListTextBefore.includes('uống trà nóng mỗi sáng'), 'Subtitle list must NOT leak Vietnamese translation before submit');
     assert.equal(refTextBefore.trim(), '', 'Reference box must be empty before submit');
-    assert.ok(!(await page.locator('#studio-video-mask').evaluate(el => el.classList.contains('hidden'))), '22% video mask should auto-enable in Luyện dịch tab');
+    assert.ok(!(await page.locator('#studio-video-mask').evaluate(el => el.classList.contains('hidden'))), '22% video mask should auto-enable in Luyện dịch tab for video mode');
+    assert.ok(await page.locator('#studio-cue-pills').evaluate(el => el.classList.contains('hidden')), 'Left #studio-cue-pills must be hidden in Luyện dịch tab');
+
+    // Switch to Audio TTS fallback mode -> mask must auto-hide so it does not cover fallback controls
+    await page.evaluate(() => togglePlayerMode());
+    assert.ok(await page.locator('#studio-video-mask').evaluate(el => el.classList.contains('hidden')), 'Mask must auto-hide in Audio TTS fallback mode');
+    await page.evaluate(() => { playerMode = 'youtube'; applyVideoMaskUI(); });
+    assert.ok(!(await page.locator('#studio-video-mask').evaluate(el => el.classList.contains('hidden'))), 'Mask restores when returning to YouTube video mode');
 
     // Scenario 2: IME guard (compositionstart + Enter with isComposing = true must NOT submit)
     await page.fill('#studio-translate-input', 'Toi thich uong tra');
@@ -164,3 +171,4 @@ main().catch((err) => {
   console.error('FAIL:', err);
   process.exit(1);
 });
+

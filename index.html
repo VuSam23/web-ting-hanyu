@@ -745,12 +745,6 @@
             </div>
             <!-- 22% Bottom Mask Strip for YouTube/Video (Anti-hardsub & "More Videos" overlay) -->
             <div id="studio-video-mask" class="hidden absolute inset-x-0 bottom-0 h-[22%] bg-black/95 backdrop-blur-xs z-20 pointer-events-none" aria-hidden="true"></div>
-            <!-- Full Video Hide Overlay (Anti-hardsub during Translation Practice) -->
-            <div id="studio-video-hide-overlay" class="hidden absolute inset-0 bg-slate-950/95 z-25 flex flex-col items-center justify-center text-slate-300 text-xs gap-2 p-4 text-center">
-              <i data-lucide="eye-off" class="w-7 h-7 text-indigo-400"></i>
-              <p class="font-semibold text-white">Đã ẩn hình ảnh video để tránh lộ phụ đề cứng</p>
-              <button type="button" onclick="toggleTranslateHideVideo()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-semibold">Hiện lại video</button>
-            </div>
           </div>
 
           <!-- Compact 1-Row Control Bar: [Time] + [Scrubber] + [Mask] + [1.0x Cycle] + [Gear] -->
@@ -923,74 +917,83 @@
             </div>
           </div>
 
-          <!-- TAB 4: LUYỆN DỊCH (TRUNG → VIỆT) -->
-          <div id="panel-studio-translate" class="hidden flex-1 flex flex-col justify-between p-4 sm:p-5 overflow-y-auto custom-scrollbar">
-            <div class="space-y-3">
-              <div class="flex items-center justify-between gap-2">
-                <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold" id="translate-cue-badge">Câu 1 / 5</span>
-                <div class="flex gap-1.5">
-                  <button type="button" onclick="prevStudioCue()" class="px-2.5 py-1 rounded-lg border border-gray-200 hover:bg-gray-50 text-xs font-medium text-gray-700">← Trước</button>
-                  <button type="button" onclick="nextStudioCue()" class="px-2.5 py-1 rounded-lg border border-gray-200 hover:bg-gray-50 text-xs font-medium text-gray-700">Tiếp →</button>
-                </div>
-              </div>
-
-              <!-- Dãy nút số câu đổi màu theo tự đánh giá -->
-              <div id="translate-cue-pills" class="flex flex-wrap gap-1.5" aria-label="Điều hướng câu luyện dịch"></div>
-
-              <!-- Câu tiếng Trung nguồn (không chứa nghĩa Việt) -->
-              <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
-                <p id="translate-source-orig" class="font-bold text-gray-900 text-base sm:text-lg leading-snug"></p>
-                <p id="translate-source-phonetic" class="hidden text-xs text-indigo-600 font-medium"></p>
-                <div class="flex flex-wrap items-center gap-1.5 pt-1.5">
-                  <button type="button" id="btn-tr-replay" onclick="repeatCurrentCue()" class="px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold inline-flex items-center gap-1">
-                    🔊 Nghe lại
-                  </button>
-                  <button type="button" id="btn-tr-toggle-pinyin" onclick="toggleTranslatePinyin()" aria-pressed="false" class="px-2.5 py-1.5 rounded-lg bg-white border border-gray-200 hover:bg-gray-100 text-gray-700 text-xs font-semibold">
-                    Pinyin (T)
-                  </button>
-                  <button type="button" id="btn-tr-hide-video" onclick="toggleTranslateHideVideo()" aria-pressed="false" class="px-2.5 py-1.5 rounded-lg bg-white border border-gray-200 hover:bg-gray-100 text-gray-700 text-xs font-semibold">
-                    Ẩn video
-                  </button>
-                  <button type="button" id="btn-tr-reset" onclick="resetCurrentTranslateCue()" class="px-2.5 py-1.5 rounded-lg bg-white border border-gray-200 hover:bg-rose-50 hover:text-rose-700 text-gray-700 text-xs font-semibold">
-                    Làm lại câu này
-                  </button>
-                </div>
-              </div>
-
-              <!-- Ô nhập bản dịch tiếng Việt (IME guarded) -->
-              <div class="space-y-2">
-                <div class="flex items-center justify-between gap-2">
-                  <label for="studio-translate-input" class="text-xs font-semibold text-gray-700">Dịch sang tiếng Việt (Enter để nộp):</label>
-                  <label class="inline-flex items-center gap-1.5 text-[11px] text-gray-600 cursor-pointer select-none">
-                    <input id="chk-tr-ignore-diacritics" type="checkbox" checked onchange="onTranslateIgnoreDiacriticsChange()" class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500">
-                    Bỏ qua dấu tiếng Việt khi so từ khóa
-                  </label>
-                </div>
-                <textarea id="studio-translate-input" rows="2" placeholder="Nhập bản dịch tiếng Việt của bạn..." autocomplete="off" autocapitalize="off" spellcheck="false" class="w-full px-3.5 py-2 border border-gray-300 rounded-xl text-sm sm:text-base focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none resize-none"></textarea>
-                <button type="button" id="btn-tr-submit" onclick="submitStudioTranslation()" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition-colors">
-                  Kiểm tra / Nộp bài
+          <!-- TAB 4: LUYỆN DỊCH (TRUNG → VIỆT — TODOMO STYLE) -->
+          <div id="panel-studio-translate" class="hidden flex-1 flex flex-col p-4 sm:p-5 overflow-y-auto custom-scrollbar bg-slate-50/60">
+            <!-- Thanh điều hướng câu: < (1) (2) (3) > -->
+            <div class="flex items-center justify-between gap-2 pb-3">
+              <div class="flex items-center gap-1.5 min-w-0 flex-1">
+                <button type="button" onclick="prevStudioCue()" aria-label="Câu trước" class="w-8 h-8 rounded-full bg-white border border-slate-200 hover:bg-slate-100 text-slate-600 flex items-center justify-center shrink-0 shadow-2xs transition-colors">
+                  <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                </button>
+                <div id="translate-cue-pills" class="flex items-center gap-1.5 overflow-x-auto py-0.5 px-0.5 custom-scrollbar" aria-label="Điều hướng câu luyện dịch"></div>
+                <button type="button" onclick="nextStudioCue()" aria-label="Câu tiếp" class="w-8 h-8 rounded-full bg-white border border-slate-200 hover:bg-slate-100 text-slate-600 flex items-center justify-center shrink-0 shadow-2xs transition-colors">
+                  <i data-lucide="chevron-right" class="w-4 h-4"></i>
                 </button>
               </div>
+              <span class="px-2.5 py-1 rounded-full bg-teal-50 text-teal-700 border border-teal-200/70 text-[11px] font-bold shrink-0" id="translate-cue-badge">Câu 1 / 5</span>
+            </div>
 
-              <!-- Kết quả sau khi nộp bài (ẩn hoàn toàn trước khi nộp) -->
-              <div id="translate-result-box" class="hidden p-3.5 rounded-xl bg-white border border-gray-200 space-y-2.5">
-                <div id="translate-draft-warning" class="hidden px-2.5 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold">
-                  Bản dịch AI chưa duyệt — chỉ dùng để tham khảo
+            <!-- Thẻ đề bài SIMPLIFIED CHINESE -->
+            <div class="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-xs space-y-2 mb-3">
+              <span class="block text-[11px] font-bold tracking-wider text-slate-400 uppercase">SIMPLIFIED CHINESE</span>
+              <p id="translate-source-orig" class="text-2xl font-semibold text-slate-800 leading-snug break-words"></p>
+              <p id="translate-source-phonetic" class="hidden text-sm text-teal-700 font-medium transition-all duration-150"></p>
+            </div>
+
+            <!-- Thẻ nhập bản dịch & Thanh công cụ icon tròn đáy card -->
+            <div class="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-xs space-y-2.5 mb-3">
+              <div class="flex items-center justify-between gap-2">
+                <label for="studio-translate-input" class="text-[11px] font-bold tracking-wider text-slate-400 uppercase">BẢN DỊCH CỦA BẠN (VIETNAMESE)</label>
+                <label class="inline-flex items-center gap-1.5 text-[11px] text-slate-500 cursor-pointer select-none">
+                  <input id="chk-tr-ignore-diacritics" type="checkbox" checked onchange="onTranslateIgnoreDiacriticsChange()" class="rounded border-slate-300 text-teal-600 focus:ring-teal-500">
+                  Bỏ dấu khi so từ khóa
+                </label>
+              </div>
+              <textarea id="studio-translate-input" rows="3" placeholder="Nhập bản dịch tiếng Việt của bạn..." autocomplete="off" autocapitalize="off" spellcheck="false" class="w-full min-h-[110px] px-3.5 py-2.5 bg-slate-50/70 border border-slate-200 rounded-xl text-sm sm:text-base text-slate-800 focus:bg-white focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none resize-none transition-colors"></textarea>
+              <div class="flex items-center justify-between pt-0.5">
+                <div class="flex items-center gap-1.5">
+                  <button type="button" id="btn-tr-replay" onclick="repeatCurrentCue()" title="Nghe lại câu hiện tại" aria-label="Nghe lại" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 border border-slate-200/80 flex items-center justify-center transition-colors">
+                    <i data-lucide="volume-2" class="w-4 h-4"></i>
+                  </button>
+                  <button type="button" id="btn-tr-toggle-pinyin" onclick="toggleTranslatePinyin()" aria-pressed="false" title="Bật/Tắt Pinyin (T)" aria-label="Bật/Tắt Pinyin" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-teal-50 text-slate-700 hover:text-teal-700 border border-slate-200/80 text-xs font-extrabold flex items-center justify-center transition-colors">
+                    T
+                  </button>
+                  <button type="button" id="btn-tr-reset" onclick="resetCurrentTranslateCue()" title="Làm lại câu này" aria-label="Làm lại câu này" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-rose-50 text-slate-700 hover:text-rose-700 border border-slate-200/80 flex items-center justify-center transition-colors">
+                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                  </button>
                 </div>
-                <div>
-                  <span class="text-[11px] font-bold uppercase tracking-wider text-gray-500">Bản dịch tham khảo</span>
-                  <p id="translate-ref-text" class="text-sm font-semibold text-gray-900 mt-0.5 break-words"></p>
-                </div>
-                <div id="translate-keywords-box" class="hidden p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-700"></div>
-                <div class="pt-1 border-t border-gray-100 space-y-1.5">
-                  <span class="text-[11px] font-semibold text-gray-600 block">Tự đánh giá câu này:</span>
-                  <div class="grid grid-cols-3 gap-2">
-                    <button type="button" onclick="rateTranslateCue('correct')" data-tr-rate="correct" class="py-2 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold transition-colors">Đúng ý</button>
-                    <button type="button" onclick="rateTranslateCue('almost')" data-tr-rate="almost" class="py-2 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold transition-colors">Gần đúng</button>
-                    <button type="button" onclick="rateTranslateCue('missed')" data-tr-rate="missed" class="py-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition-colors">Chưa</button>
-                  </div>
+                <span class="text-[11px] text-slate-400">Enter để nộp • Phím T bật Pinyin</span>
+              </div>
+            </div>
+
+            <!-- Kết quả sau khi nộp bài (ẩn hoàn toàn trước khi nộp) -->
+            <div id="translate-result-box" class="hidden p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-2.5 mb-3">
+              <div id="translate-draft-warning" class="hidden px-2.5 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold">
+                Bản dịch AI chưa duyệt — chỉ dùng để tham khảo
+              </div>
+              <div>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Bản dịch tham khảo</span>
+                <p id="translate-ref-text" class="text-sm font-semibold text-slate-900 mt-0.5 break-words"></p>
+              </div>
+              <div id="translate-keywords-box" class="hidden p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700"></div>
+              <div class="pt-1.5 border-t border-slate-100 space-y-1.5">
+                <span class="text-[11px] font-semibold text-slate-500 block">Tự đánh giá câu này:</span>
+                <div class="grid grid-cols-3 gap-2">
+                  <button type="button" onclick="rateTranslateCue('correct')" data-tr-rate="correct" class="py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold transition-colors">Đúng ý</button>
+                  <button type="button" onclick="rateTranslateCue('almost')" data-tr-rate="almost" class="py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold transition-colors">Gần đúng</button>
+                  <button type="button" onclick="rateTranslateCue('missed')" data-tr-rate="missed" class="py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition-colors">Chưa</button>
                 </div>
               </div>
+            </div>
+
+            <!-- Cụm nút hành động chính neo sát đáy cột phải -->
+            <div class="mt-auto pt-2 flex items-center gap-2">
+              <button type="button" id="btn-tr-submit" onclick="submitStudioTranslation()" class="flex-1 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold shadow-xs transition-colors">
+                Kiểm tra / Nộp bài
+              </button>
+              <button type="button" onclick="nextStudioCue()" class="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-sm font-semibold shrink-0 transition-colors">
+                Tiếp →
+              </button>
             </div>
           </div>
 
@@ -4226,6 +4229,7 @@
         badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700';
         btnText.textContent = 'Quay lại Video gốc';
       }
+      if (typeof applyVideoMaskUI === 'function') applyVideoMaskUI();
     }
 
     // ==================== 50ms REAL-TIME SYNC ENGINE ====================
@@ -4534,11 +4538,9 @@
         videoMaskActive = videoMaskManual;
       }
       applyVideoMaskUI();
-      if (tab !== 'translate') {
-        const hideOverlay = document.getElementById('studio-video-hide-overlay');
-        if (hideOverlay) hideOverlay.classList.add('hidden');
-      } else {
-        applyTranslateHideVideoUI();
+      const cuePillsEl = document.getElementById('studio-cue-pills');
+      if (cuePillsEl) cuePillsEl.classList.toggle('hidden', tab === 'dictation' || tab === 'translate');
+      if (tab === 'translate') {
         renderTranslatePanel();
       }
       renderStudioSubtitles();
@@ -4552,7 +4554,9 @@
     function applyVideoMaskUI() {
       const maskEl = document.getElementById('studio-video-mask');
       const btnEl = document.getElementById('btn-video-mask');
-      if (maskEl) maskEl.classList.toggle('hidden', !videoMaskActive);
+      const isVideoPlayback = playerMode === 'youtube' || playerMode === 'local' || playerMode === 'bilibili';
+      const showMask = videoMaskActive && isVideoPlayback;
+      if (maskEl) maskEl.classList.toggle('hidden', !showMask);
       if (btnEl) {
         btnEl.setAttribute('aria-pressed', videoMaskActive ? 'true' : 'false');
         btnEl.className = videoMaskActive
@@ -5156,7 +5160,6 @@
     ]);
 
     let translateShowPinyin = false;
-    let translateHideVideo = false;
     let translateIsComposing = false;
     const translateSubmittedSet = new Set();
     const translateDraftInputs = new Map();
@@ -5204,23 +5207,6 @@
       return keywords;
     }
 
-    function applyTranslateHideVideoUI() {
-      const overlay = document.getElementById('studio-video-hide-overlay');
-      const btn = document.getElementById('btn-tr-hide-video');
-      if (overlay) overlay.classList.toggle('hidden', !(studioTab === 'translate' && translateHideVideo));
-      if (btn) {
-        btn.setAttribute('aria-pressed', translateHideVideo ? 'true' : 'false');
-        btn.className = translateHideVideo
-          ? 'px-2.5 py-1.5 rounded-lg bg-slate-900 text-white border border-slate-900 text-xs font-semibold'
-          : 'px-2.5 py-1.5 rounded-lg bg-white border border-gray-200 hover:bg-gray-100 text-gray-700 text-xs font-semibold';
-      }
-    }
-
-    function toggleTranslateHideVideo() {
-      translateHideVideo = !translateHideVideo;
-      applyTranslateHideVideoUI();
-    }
-
     function toggleTranslatePinyin() {
       translateShowPinyin = !translateShowPinyin;
       const btn = document.getElementById('btn-tr-toggle-pinyin');
@@ -5228,8 +5214,8 @@
       if (btn) {
         btn.setAttribute('aria-pressed', translateShowPinyin ? 'true' : 'false');
         btn.className = translateShowPinyin
-          ? 'px-2.5 py-1.5 rounded-lg bg-indigo-600 text-white border border-indigo-600 text-xs font-semibold'
-          : 'px-2.5 py-1.5 rounded-lg bg-white border border-gray-200 hover:bg-gray-100 text-gray-700 text-xs font-semibold';
+          ? 'w-8 h-8 rounded-full bg-teal-600 text-white border border-teal-600 text-xs font-extrabold flex items-center justify-center transition-colors'
+          : 'w-8 h-8 rounded-full bg-slate-100 hover:bg-teal-50 text-slate-700 hover:text-teal-700 border border-slate-200/80 text-xs font-extrabold flex items-center justify-center transition-colors';
       }
       if (pyEl) pyEl.classList.toggle('hidden', !translateShowPinyin);
     }
@@ -5247,13 +5233,15 @@
         btn.textContent = String(idx + 1);
         btn.onclick = () => jumpToCue(idx, true);
 
-        let colorCls = 'bg-gray-100 text-gray-700 border-gray-200 hover:bg-gray-200';
+        let colorCls = isActive
+          ? 'bg-teal-600 text-white border-teal-600 shadow-xs'
+          : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100';
         if (rating === 'correct') colorCls = 'bg-emerald-500 text-white border-emerald-600';
         else if (rating === 'almost') colorCls = 'bg-amber-400 text-slate-900 border-amber-500';
         else if (rating === 'missed') colorCls = 'bg-rose-500 text-white border-rose-600';
 
-        const ringCls = isActive ? ' ring-2 ring-indigo-500 ring-offset-1' : '';
-        btn.className = `min-w-[30px] h-7 px-2 rounded-lg border font-mono text-xs font-bold transition-all ${colorCls}${ringCls}`;
+        const ringCls = isActive && rating ? ' ring-2 ring-teal-500 ring-offset-1' : '';
+        btn.className = `w-8 h-8 rounded-full border font-mono text-xs font-bold shrink-0 flex items-center justify-center transition-all ${colorCls}${ringCls}`;
         container.appendChild(btn);
       });
     }
