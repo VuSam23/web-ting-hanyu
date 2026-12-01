@@ -59,6 +59,7 @@ class FetchRequest(BaseModel):
 
 
 _HANZI_RE = re.compile(r"[\u4e00-\u9fff]")
+_JP_KR_RE = re.compile(r"[\u3040-\u30ff\uac00-\ud7af]")
 _TONED_PINYIN_RE = re.compile(r"[āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜüĀÁǍÀĒÉĚÈĪÍǏÌŌÓǑÒŪÚǓÙǕǗǙǛÜ]")
 _LATIN_ONLY_LINE_RE = re.compile(r"^[A-Za-zāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜüĀÁǍÀĒÉĚÈĪÍǏÌŌÓǑÒŪÚǓÙǕǗǙǛÜ0-9\s.,!?;:'\"()\[\]\-–—…/]+$")
 
@@ -126,31 +127,40 @@ def _clamp_cue_hanzi(text: str, max_hanzi: int = MAX_HANZI_PER_CUE) -> str:
 
 def check_hanzi_density(raw_cues: list, min_ratio: float = MIN_HANZI_DENSITY_RATIO) -> tuple:
     """
-    Check Hanzi character density across the transcript before calling AI.
+    Check language purity & Hanzi density before calling AI.
+    Rejects JP/KR (>5% Kana/Hangul) and non-Chinese (<30% Hanzi).
     Ignores toned-Pinyin-only lines so bilingual Pinyin+Hanzi captions are not penalized.
-    Returns (ok: bool, ratio: float).
+    Returns (ok: bool, ratio: float, reason: str, message: str).
     """
     total_alpha = 0
     total_hanzi = 0
+    total_jp_kr = 0
     for item in raw_cues or []:
         txt = str(item.get("text", "") if isinstance(item, dict) else item)
         for ln in txt.replace("\r\n", "\n").split("\n"):
             ln_clean = ln.strip()
             if not ln_clean:
                 continue
-            # Skip pure toned-Pinyin lines in bilingual captions
             if not _HANZI_RE.search(ln_clean) and _TONED_PINYIN_RE.search(ln_clean):
                 continue
             for ch in ln_clean:
                 if _HANZI_RE.match(ch):
                     total_hanzi += 1
                     total_alpha += 1
+                elif _JP_KR_RE.match(ch):
+                    total_jp_kr += 1
+                    total_alpha += 1
                 elif ch.isalpha():
                     total_alpha += 1
     if total_alpha == 0:
-        return False, 0.0
+        return False, 0.0, "low_chinese_density", "Video này không phải nội dung tiếng Trung (độ phủ Hán tự < 30%)."
+    jp_kr_ratio = total_jp_kr / total_alpha
+    if jp_kr_ratio > 0.05:
+        return False, round(total_hanzi / total_alpha, 4), "non_chinese_jp_kr", "Video này chứa nhiều ký tự tiếng Nhật/Hàn (> 5%) — không phải nội dung tiếng Trung."
     ratio = total_hanzi / total_alpha
-    return ratio >= min_ratio, round(ratio, 4)
+    if ratio < min_ratio:
+        return False, round(ratio, 4), "low_chinese_density", "Video này không phải nội dung tiếng Trung (độ phủ Hán tự < 30%)."
+    return True, round(ratio, 4), "", ""
 
 
 def clean_and_merge_cues(raw_cues: list) -> list:
@@ -396,9 +406,9 @@ def fetch_via_transcript_api(video_id: str):
 
         raw_items = transcript.fetch()
         raw_for_density = [{"text": str(item.get("text", ""))} for item in raw_items if str(item.get("text", "")).strip()]
-        density_ok, _ = check_hanzi_density(raw_for_density)
+        density_ok, _, density_reason, density_msg = check_hanzi_density(raw_for_density)
         if not density_ok:
-            return None, "low_chinese_density", available_langs, "Video không đủ mật độ tiếng Trung (tối thiểu 30%)."
+            return None, density_reason, available_langs, density_msg
         cues = []
         for item in raw_items:
             text = str(item.get("text", "")).strip()
@@ -547,19 +557,28 @@ def fetch_captions(req: FetchRequest):
                     last_status = 429 if last_reason == "rate_limited" else (403 if last_reason in ("blocked_bot", "private") else 502)
 
                 if audio_path and os.path.exists(audio_path):
-                    segments, _ = whisper_model.transcribe(
+                    segments, stt_info = whisper_model.transcribe(
                         audio_path,
-                        language="zh",
                         vad_filter=True,
                         beam_size=5,
                     )
+                    detected_lang = str(getattr(stt_info, "language", "") or "").lower().strip()
+                    if detected_lang and not detected_lang.startswith("zh"):
+                        return _error_response(
+                            422,
+                            "whisper_stt",
+                            "non_chinese_audio",
+                            [detected_lang],
+                            f"Phát hiện ngôn ngữ không phải tiếng Trung ({detected_lang}).",
+                        )
                     cues = [
                         {"start": round(seg.start, 2), "end": round(seg.end, 2), "text": seg.text.strip()}
                         for seg in segments
                         if seg.text.strip()
                     ]
+                    cues = clean_and_merge_cues(cues)
                     if cues:
-                        return {"ok": True, "source": "faster_whisper", "cues": cues}
+                        return {"ok": True, "source": "faster_whisper", "cues": _filter_cues_by_range(cues, req.start_sec, req.end_sec)}
                     last_stage = "ytdlp_audio"
                     last_reason = "no_captions"
                     last_status = 404

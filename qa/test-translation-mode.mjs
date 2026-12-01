@@ -112,11 +112,15 @@ async function main() {
     assert.equal(mergedCues[0].end, 6.5, 'Merged cue end must be 6.5');
     assert.equal(mergedCues[0].repeatCount, 2, 'Merged cue must have repeatCount = 2');
 
-    // Test resource & token guards: <30% Hanzi density rejected, >120 cues trimmed, >60 Hanzi clamped, batch size = 25
+    // Test resource & token guards: <30% Hanzi density rejected, >5% JP/KR rejected, >120 cues trimmed, >60 Hanzi clamped, batch size = 25
     const guardCheck = await page.evaluate(() => {
       const lowDensity = applyTranscriptResourceGuards([
         { start: 0, end: 3, text: 'Hello everyone welcome to my English podcast channel today!' },
         { start: 3, end: 5, text: '你好' }
+      ]);
+      const jpKrRejected = applyTranscriptResourceGuards([
+        { start: 0, end: 3, text: '日本語のテストです。こんにちは！' },
+        { start: 3, end: 5, text: '한국어 테스트입니다.' }
       ]);
       const longCueText = '今天我们一起来学习汉语听力练习每天都要认真听一遍然后自己翻译成越南语这样才能提高水平加油吧朋友们每天进步一点点。';
       const manyCues = Array.from({ length: 135 }, (_, i) => ({
@@ -128,6 +132,8 @@ async function main() {
       return {
         lowOk: lowDensity.ok,
         lowMsg: lowDensity.message,
+        jpKrOk: jpKrRejected.ok,
+        jpKrReason: jpKrRejected.reason,
         trimmedOk: trimmedRes.ok,
         trimmedFlag: trimmedRes.trimmed,
         trimmedLen: trimmedRes.cues.length,
@@ -137,6 +143,8 @@ async function main() {
     });
     assert.equal(guardCheck.lowOk, false, 'Transcript with <30% Hanzi density must be rejected');
     assert.ok(guardCheck.lowMsg.includes('30%'), `Expected 30% density message, got: ${guardCheck.lowMsg}`);
+    assert.equal(guardCheck.jpKrOk, false, 'Transcript with >5% JP/KR chars must be rejected');
+    assert.equal(guardCheck.jpKrReason, 'non_chinese_jp_kr', 'Expected non_chinese_jp_kr reason');
     assert.equal(guardCheck.trimmedOk, true, 'Valid Chinese transcript should pass');
     assert.equal(guardCheck.trimmedFlag, true, '>120 cues must set trimmed=true');
     assert.equal(guardCheck.trimmedLen, 120, 'Cues must be capped at 120');

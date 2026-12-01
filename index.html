@@ -3189,6 +3189,7 @@
     };
 
     const HANZI_CHAR_RE = /[\u4e00-\u9fff]/;
+    const JP_KR_CHAR_RE = /[\u3040-\u30ff\uac00-\ud7af]/;
     const TONED_PINYIN_RE = /[āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜüĀÁǍÀĒÉĚÈĪÍǏÌŌÓǑÒŪÚǓÙǕǗǙǛÜ]/;
     const LATIN_ONLY_LINE_RE = /^[A-Za-zāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜüĀÁǍÀĒÉĚÈĪÍǏÌŌÓǑÒŪÚǓÙǕǗǙǛÜ0-9\s.,!?;:'"()[\]\-–—…/]+$/;
 
@@ -3246,6 +3247,7 @@
     function checkTranscriptHanziDensity(rawCues, minRatio = MIN_HANZI_DENSITY_RATIO) {
       let totalAlpha = 0;
       let totalHanzi = 0;
+      let totalJpKr = 0;
       for (const item of rawCues || []) {
         const txt = typeof item === 'string' ? item : String(item?.text || '');
         for (const ln of txt.replace(/\r\n/g, '\n').split('\n')) {
@@ -3256,15 +3258,26 @@
             if (HANZI_CHAR_RE.test(ch)) {
               totalHanzi++;
               totalAlpha++;
+            } else if (JP_KR_CHAR_RE.test(ch)) {
+              totalJpKr++;
+              totalAlpha++;
             } else if (/[A-Za-zÀ-ỹ]/.test(ch)) {
               totalAlpha++;
             }
           }
         }
       }
-      if (totalAlpha === 0) return { ok: false, ratio: 0 };
+      if (totalAlpha === 0) {
+        return { ok: false, ratio: 0, reason: 'low_chinese_density', message: 'Video này không phải nội dung tiếng Trung (độ phủ Hán tự < 30%).' };
+      }
+      if ((totalJpKr / totalAlpha) > 0.05) {
+        return { ok: false, ratio: Number((totalHanzi / totalAlpha).toFixed(4)), reason: 'non_chinese_jp_kr', message: 'Video này chứa nhiều ký tự tiếng Nhật/Hàn (> 5%) — không phải nội dung tiếng Trung.' };
+      }
       const ratio = totalHanzi / totalAlpha;
-      return { ok: ratio >= minRatio, ratio: Number(ratio.toFixed(4)) };
+      if (ratio < minRatio) {
+        return { ok: false, ratio: Number(ratio.toFixed(4)), reason: 'low_chinese_density', message: 'Video này không phải nội dung tiếng Trung (độ phủ Hán tự < 30%).' };
+      }
+      return { ok: true, ratio: Number(ratio.toFixed(4)), reason: '', message: '' };
     }
 
     function applyTranscriptResourceGuards(rawCues, rangeOpts = {}) {
@@ -3278,7 +3291,7 @@
 
       const density = checkTranscriptHanziDensity(rangedRaw);
       if (!density.ok) {
-        return { ok: false, reason: 'low_chinese_density', message: 'Video không đủ mật độ tiếng Trung (tối thiểu 30%).', cues: [], trimmed: false };
+        return { ok: false, reason: density.reason || 'low_chinese_density', message: density.message || 'Video này không phải nội dung tiếng Trung (độ phủ Hán tự < 30%).', cues: [], trimmed: false };
       }
       const cleanedAll = cleanAndMergeCues(rangedRaw);
       const withinDuration = hasCustomRange
@@ -6435,7 +6448,9 @@
       const langsText = langs.length ? langs.join(', ') : 'không có';
 
       let message = 'Không thể lấy phụ đề tự động từ video này. Hãy dán bản chép lời hoặc tải file lên.';
-      if (reason === 'no_chinese_captions' || reason === 'no_captions') {
+      if (reason === 'non_chinese_audio' || reason === 'non_chinese_jp_kr' || reason === 'low_chinese_density') {
+        message = rawDetail || 'Video này không phải nội dung tiếng Trung (độ phủ Hán tự < 30% hoặc phát hiện ngôn ngữ khác).';
+      } else if (reason === 'no_chinese_captions' || reason === 'no_captions') {
         message = `Video này không có phụ đề tiếng Trung (các ngôn ngữ hiện có: <strong>${escapeHtml(langsText)}</strong>). Hãy dán bản chép lời (Phương án D) hoặc tải file audio/video lên.`;
       } else if (reason === 'blocked_bot' || reason === 'rate_limited') {
         message = 'YouTube đang chặn máy chủ. Hãy dán bản chép lời hoặc tải file lên.';
