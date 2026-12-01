@@ -5,7 +5,7 @@
 - **View 1 (`#view-home`):** Hero + Interactive Demo (`demoCues`, `switchDemoTab`, `checkDemoDictation`)
 - **View 2 (`#view-video` — Studio):**
   - Header & Library: `#studio-lesson-pills` (`renderLessonPills`, `deduplicateCustomLessons`, `getAllLessons`), `#lib-scope-tabs` (`setVideoLibraryScope`), `#video-search-input` (`onVideoLibrarySearch`), `#video-sort-select` (`onVideoLibrarySort`), `#video-category-chips` (`setVideoLibraryCategory`), `#video-grid` (`renderVideoLibrary`), Community Cache-First (`fetchCommunityVideos`, `checkCommunityVideo`, `publishCommunityVideo`, `checkAndOpenCommunityHit`)
-  - Left Player: `#yt-player-container`, `#bilibili-player-iframe`, `#local-video-player`, `#fallback-player-overlay`, `#studio-video-mask` (22% bottom mask), `#btn-video-mask` (`toggleVideoMask`), `#btn-autoplay-toggle` (`togglePracticeAutoplay`), `#btn-speed-cycle` (0.75x/1x/1.25x), `#btn-player-gear` (`#player-gear-popover` sub-offset & auto-pause), `#studio-cue-pills` (`renderCuePills()`), `#studio-bottom-bar` (fixed thumb bar)
+  - Left Player: `#yt-player-container`, `#bilibili-player-iframe`, `#local-video-player`, `#fallback-player-overlay`, `#studio-video-mask` (full-frame Audio-Only cover), `#btn-video-mask` (`toggleVideoMask`), `#btn-autoplay-toggle` (`togglePracticeAutoplay`), `#btn-speed-cycle` (0.75x/1x/1.25x), `#btn-player-gear` (`#player-gear-popover` sub-offset & auto-pause), `#studio-cue-pills` (`renderCuePills()`), `#studio-bottom-bar` (fixed thumb bar)
   - Tab 1 (`#panel-studio-sub`): `#toggle-tone-colors`, `#btn-studio-settings` (`#studio-hsk-standard` inside `#studio-settings-popover`), `#studio-subtitles-list`, `renderStudioSubtitles()`, `highlightAndScrollCue()`, `segmentChineseWords()`
   - Tab 2 (`#panel-studio-dictation`): `#dictation-slots-grid` (underlined `*` rounded cells), `#dc-tool-speak/hint/pinyin/vi` (>=44px), `#studio-dictation-input` (>=16px, IME guarded), `#btn-dictation-mode`, `renderDictationSlots()`, `checkStudioDictation()`, `hintOneWordDictation()`, `revealDictationSlot()`
   - Tab 3 (`#panel-studio-shadowing`): `#shadow-target-*`, `toggleShadowRecording()`
@@ -22,7 +22,7 @@
 - `styles/dictation.css` (189L) & `styles/grammar.css` (203L): HanFlow-themed dictation slots & grammar cards
 
 ## backend/
-- `backend/main.py`: FastAPI server (`/api/translate`, `/api/videos`, health, YouTube transcript extraction, `clean_bilingual_cue_text` & `clean_and_merge_cues`)
+- `backend/main.py`: FastAPI server (`/api/translate`, `/api/videos`, health, YouTube transcript extraction, `clean_bilingual_cue_text` & `clean_and_merge_cues` with repeat-cue merge)
 - `backend/community_store.py`: Community video store (`GET /api/videos`, `POST /api/videos`, size guards, `reviewed > ai_draft` + `version` cache priority)
 - `supabase/schema.sql`: PostgreSQL schema (`CHECK` size/ID guards, `MAX(version)+1` trigger/RPC, RLS append-only, `community_videos_cache` view)
 - `backend/translate.py`: Gemini/backend translation & batching helper

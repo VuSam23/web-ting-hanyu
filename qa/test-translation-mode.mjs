@@ -101,13 +101,35 @@ async function main() {
     await page.click('#tab-studio-translate');
     await page.waitForSelector('#panel-studio-translate:not(.hidden)');
 
-    // Scenario 1: Zero DOM Leak before submission + Left player clutter & mask fallback check
+    // Test repeat-cue merging & non-Hanzi intro filtering via cleanAndMergeCues
+    const mergedCues = await page.evaluate(() => cleanAndMergeCues([
+      { start: 0, end: 1.5, text: 'Welcome to HSK Listening Channel!' },
+      { start: 0, end: 3.0, text: '今天天气真好。' },
+      { start: 3.5, end: 6.5, text: '今天天气真好' }
+    ]));
+    assert.equal(mergedCues.length, 1, 'Non-Hanzi intro must be dropped and 2 repeated cues within 4s must merge into 1');
+    assert.equal(mergedCues[0].start, 0, 'Merged cue start must be 0');
+    assert.equal(mergedCues[0].end, 6.5, 'Merged cue end must be 6.5');
+    assert.equal(mergedCues[0].repeatCount, 2, 'Merged cue must have repeatCount = 2');
+
+    // Scenario 1: Zero DOM Leak before submission + Left player clutter & full-frame mask check
     const subListTextBefore = await page.locator('#studio-subtitles-list').textContent();
     const refTextBefore = await page.locator('#translate-ref-text').textContent();
     assert.ok(!subListTextBefore.includes('uống trà nóng mỗi sáng'), 'Subtitle list must NOT leak Vietnamese translation before submit');
     assert.equal(refTextBefore.trim(), '', 'Reference box must be empty before submit');
-    assert.ok(!(await page.locator('#studio-video-mask').evaluate(el => el.classList.contains('hidden'))), '22% video mask should auto-enable in Luyện dịch tab for video mode');
     assert.ok(await page.locator('#studio-cue-pills').evaluate(el => el.classList.contains('hidden')), 'Left #studio-cue-pills must be hidden in Luyện dịch tab');
+
+    // Toggle full-frame mask in Luyện dịch (1-click) -> covers entire video container
+    await page.click('#btn-video-mask');
+    assert.ok(!(await page.locator('#studio-video-mask').evaluate(el => el.classList.contains('hidden'))), 'Full-frame video mask should become visible on 1 click in Luyện dịch');
+    const maskCoversFull = await page.locator('#studio-video-mask').evaluate(el => el.classList.contains('inset-0'));
+    assert.ok(maskCoversFull, 'Mask must cover full frame (inset-0) to block center hardsubs');
+    await page.click('#btn-video-mask');
+
+    // Auto-enable full-frame mask when switching to Dictation tab, then return to Luyện dịch
+    await page.click('#tab-studio-dictation');
+    assert.ok(!(await page.locator('#studio-video-mask').evaluate(el => el.classList.contains('hidden'))), 'Full-frame mask must auto-enable in Dictation tab');
+    await page.click('#tab-studio-translate');
 
     // Switch to Audio TTS fallback mode -> mask must auto-hide so it does not cover fallback controls
     await page.evaluate(() => togglePlayerMode());
@@ -155,7 +177,7 @@ async function main() {
     await page.evaluate(() => pausePlayback());
     await page.click('#btn-autoplay-toggle'); // restore OFF for remaining assertions
 
-    await page.evaluate(() => { playerMode = 'youtube'; applyVideoMaskUI(); });
+    await page.evaluate(() => { videoMaskActive = true; videoMaskManual = true; playerMode = 'youtube'; applyVideoMaskUI(); });
     assert.ok(!(await page.locator('#studio-video-mask').evaluate(el => el.classList.contains('hidden'))), 'Mask restores when returning to YouTube video mode');
 
     // Scenario 2: IME guard (compositionstart + Enter with isComposing = true must NOT submit)

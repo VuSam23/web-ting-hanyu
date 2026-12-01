@@ -98,10 +98,14 @@ def clean_bilingual_cue_text(raw_text: str) -> str:
     return " ".join(cleaned_parts).strip()
 
 
+def _normalize_hanzi_for_dedupe(text: str) -> str:
+    return re.sub(r"[\s.,!?;:\"'。！？，、；：“”‘’（）()《》【】—…·\-]+", "", str(text or ""))
+
+
 def clean_and_merge_cues(raw_cues: list) -> list:
     """
-    Clean bilingual Pinyin+Hanzi cues and merge/drop Pinyin-only cues that share
-    overlapping or adjacent timestamps with a Hanzi cue.
+    Clean bilingual Pinyin+Hanzi cues, drop non-Hanzi intro/outro cues,
+    and merge consecutive repeated cues (same Hanzi within <= 4s gap) into 1 cue with repeatCount.
     """
     if not raw_cues:
         return []
@@ -114,7 +118,13 @@ def clean_and_merge_cues(raw_cues: list) -> list:
         end = round(max(start + 0.5, float(item.get("end", start + 2.0))), 2)
         hanzi_txt = clean_bilingual_cue_text(raw_txt)
         is_pinyin_only = (not hanzi_txt) and bool(_TONED_PINYIN_RE.search(raw_txt) or _LATIN_ONLY_LINE_RE.match(raw_txt))
-        staged.append({"start": start, "end": end, "text": hanzi_txt, "is_pinyin_only": is_pinyin_only})
+        staged.append({
+            "start": start,
+            "end": end,
+            "text": hanzi_txt,
+            "is_pinyin_only": is_pinyin_only,
+            "repeatCount": max(1, int(item.get("repeatCount") or 1)),
+        })
 
     result = []
     for idx, cur in enumerate(staged):
@@ -129,8 +139,20 @@ def clean_and_merge_cues(raw_cues: list) -> list:
                         adj["end"] = max(adj["end"], cur["end"])
                         break
             continue
-        if not result or result[-1]["text"] != cur["text"]:
-            result.append({"start": cur["start"], "end": cur["end"], "text": cur["text"]})
+
+        cur_norm = _normalize_hanzi_for_dedupe(cur["text"])
+        if result:
+            prev = result[-1]
+            prev_norm = _normalize_hanzi_for_dedupe(prev["text"])
+            if cur_norm and cur_norm == prev_norm and (cur["start"] - prev["end"]) <= 4.0:
+                prev["end"] = max(prev["end"], cur["end"])
+                prev["repeatCount"] = prev.get("repeatCount", 1) + cur["repeatCount"]
+                continue
+
+        entry = {"start": cur["start"], "end": cur["end"], "text": cur["text"]}
+        if cur["repeatCount"] > 1:
+            entry["repeatCount"] = cur["repeatCount"]
+        result.append(entry)
     return result
 
 
