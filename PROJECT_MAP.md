@@ -9,6 +9,7 @@
   - Tab 1 (`#panel-studio-sub`): `#toggle-tone-colors`, `#btn-studio-settings` (`#studio-hsk-standard` inside `#studio-settings-popover`), `#studio-subtitles-list`, `renderStudioSubtitles()`, `highlightAndScrollCue()`, `segmentChineseWords()`
   - Tab 2 (`#panel-studio-dictation`): `#dictation-slots-grid` (underlined `*` rounded cells), `#dc-tool-speak/hint/pinyin/vi` (>=44px), `#studio-dictation-input` (>=16px, IME guarded), `#btn-dictation-mode`, `renderDictationSlots()`, `checkStudioDictation()`, `hintOneWordDictation()`, `revealDictationSlot()`
   - Tab 3 (`#panel-studio-shadowing`): `#shadow-target-*`, `toggleShadowRecording()`
+  - Tab 4 (`#panel-studio-translate`): `#translate-cue-pills`, `#studio-translate-input` (IME guarded), `#studio-video-hide-overlay`, `submitStudioTranslation()`, `rateTranslateCue()`, `extractVietnameseKeywords()` (`reviewed` vs `ai_draft`), Zero-DOM-leak in `renderStudioSubtitles()`
 - **View 3 (`#view-focus`):** Pomodoro & Ambient audio mixer
 - **View 4 (`#view-exam`):** HSK 1–6 mock exam simulator
 - **View 5 (`#view-grammar`):** `GRAMMAR_HSK_1_3` (27 points), `#grammar-level-tabs`, `#grammar-search-input`, `#grammar-cards-grid`, `renderGrammarCards()`, `toggleGrammarRecall()`, `speakGrammarSample()`
@@ -30,5 +31,6 @@
 ## qa/
 - `qa/test-player-sync.mjs`: Playwright E2E suite (YT controls=0, subtitle sync, offset, tones, Tingflow JSON export)
 - `qa/test-community-videos.mjs`: Playwright E2E suite (Community Video Library: Create Video A -> Save -> Paste Video A URL -> Instant Cache-First Open without AI)
+- `qa/test-translation-mode.mjs`: Playwright E2E suite (Luyện dịch Trung → Việt: Zero-DOM-leak, IME guard, keyword hints vs `ai_draft` warning, XSS-safe `textContent`)
 - `qa/validator.js`: Lesson schema validator
 - `qa/MANUAL_CHECKLIST.md`: Manual QA checklist

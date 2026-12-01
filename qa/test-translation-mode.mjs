@@ -1,0 +1,166 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import http from 'node:http';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+let playwright;
+try {
+  playwright = require('playwright');
+} catch {
+  playwright = require('d:/Project/chinese-listening-training/node_modules/playwright');
+}
+
+const ROOT_DIR = path.resolve('d:/Project/ting-chinese');
+
+function startStaticServer(rootDir) {
+  return new Promise((resolve) => {
+    const server = http.createServer((req, res) => {
+      const reqPath = (req.url || '/').split('?')[0];
+      const rel = reqPath === '/' ? 'index.html' : reqPath.replace(/^\/+/, '');
+      const fullPath = path.join(rootDir, rel);
+      if (fs.existsSync(fullPath) && fs.statSync(fullPath).isFile()) {
+        const ext = path.extname(fullPath);
+        const ct = ext === '.html'
+          ? 'text/html; charset=utf-8'
+          : ext === '.js'
+          ? 'application/javascript; charset=utf-8'
+          : ext === '.css'
+          ? 'text/css; charset=utf-8'
+          : ext === '.json'
+          ? 'application/json; charset=utf-8'
+          : 'application/octet-stream';
+        res.writeHead(200, { 'Content-Type': ct });
+        fs.createReadStream(fullPath).pipe(res);
+      } else {
+        res.writeHead(404);
+        res.end('Not found');
+      }
+    });
+    server.listen(0, '127.0.0.1', () => {
+      const addr = server.address();
+      resolve({ server, url: `http://127.0.0.1:${addr.port}` });
+    });
+  });
+}
+
+async function main() {
+  const staticSrv = await startStaticServer(ROOT_DIR);
+  const browser = await playwright.chromium.launch({ headless: true });
+
+  try {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    const page = await context.newPage();
+
+    let alertTriggered = false;
+    page.on('dialog', async (dialog) => {
+      alertTriggered = true;
+      await dialog.dismiss();
+    });
+
+    const reviewedLesson = {
+      id: 'test-tr-reviewed-1',
+      title: 'Bài kiểm tra Luyện dịch Reviewed',
+      level: 'HSK 2',
+      status: 'reviewed',
+      sourceType: 'youtube',
+      youtubeId: 'dQw4w9WgXcQ',
+      duration: 12,
+      isCustom: true,
+      cues: [
+        { start: 0, end: 5, text: '我喜欢喝热茶。', phonetic: 'wǒ xǐ huan hē rè chá.', translation: 'Tôi rất thích uống trà nóng mỗi sáng.' },
+        { start: 5, end: 10, text: '今天天气真好。', phonetic: 'jīn tiān tiān qì zhēn hǎo.', translation: 'Thời tiết hôm nay thật đẹp <script>alert(1)</script>.' }
+      ]
+    };
+
+    const draftLesson = {
+      id: 'test-tr-draft-1',
+      title: 'Bài kiểm tra Luyện dịch AI Draft',
+      level: 'HSK 2',
+      status: 'ai_draft',
+      sourceType: 'youtube',
+      youtubeId: '9bZkp7q19f0',
+      duration: 6,
+      isCustom: true,
+      cues: [
+        { start: 0, end: 5, text: '欢迎来到北京。', phonetic: 'huān yíng lái dào běi jīng.', translation: 'Chào mừng bạn đến Bắc Kinh du lịch.' }
+      ]
+    };
+
+    await page.addInitScript(({ reviewed, draft }) => {
+      localStorage.setItem('corodomo_zh_lessons_v1', JSON.stringify([reviewed, draft]));
+    }, { reviewed: reviewedLesson, draft: draftLesson });
+
+    await page.goto(staticSrv.url, { waitUntil: 'domcontentloaded' });
+    await page.click('#nav-video');
+    await page.waitForSelector('#tab-studio-translate');
+
+    // Load reviewed lesson & switch to Luyện dịch tab
+    await page.evaluate(() => loadLessonIntoStudio('test-tr-reviewed-1'));
+    await page.click('#tab-studio-translate');
+    await page.waitForSelector('#panel-studio-translate:not(.hidden)');
+
+    // Scenario 1: Zero DOM Leak before submission
+    const subListTextBefore = await page.locator('#studio-subtitles-list').textContent();
+    const refTextBefore = await page.locator('#translate-ref-text').textContent();
+    assert.ok(!subListTextBefore.includes('uống trà nóng mỗi sáng'), 'Subtitle list must NOT leak Vietnamese translation before submit');
+    assert.equal(refTextBefore.trim(), '', 'Reference box must be empty before submit');
+    assert.ok(!(await page.locator('#studio-video-mask').evaluate(el => el.classList.contains('hidden'))), '22% video mask should auto-enable in Luyện dịch tab');
+
+    // Scenario 2: IME guard (compositionstart + Enter with isComposing = true must NOT submit)
+    await page.fill('#studio-translate-input', 'Toi thich uong tra');
+    await page.evaluate(() => {
+      const el = document.getElementById('studio-translate-input');
+      el.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
+      el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', isComposing: true, bubbles: true }));
+    });
+    assert.ok(await page.locator('#translate-result-box').evaluate(el => el.classList.contains('hidden')), 'Enter while isComposing=true must NOT submit');
+
+    await page.evaluate(() => {
+      const el = document.getElementById('studio-translate-input');
+      el.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true }));
+    });
+
+    // Scenario 3: Submit on reviewed lesson -> keyword hints (diacritic-insensitive) + 3 self-eval buttons
+    await page.click('#btn-tr-submit');
+    await page.waitForSelector('#translate-result-box:not(.hidden)');
+    const kwText = await page.locator('#translate-keywords-box').textContent();
+    assert.ok(kwText.includes('Từ khóa đã có:') && kwText.includes('uống') && kwText.includes('trà'), `Expected diacritic-insensitive keyword match, got: ${kwText}`);
+    assert.ok(kwText.includes('Từ khóa chưa thấy:'), `Expected missing keywords section, got: ${kwText}`);
+    assert.ok(!kwText.includes('%'), 'Must NOT display percentage score');
+    assert.equal(await page.locator('[data-tr-rate]').count(), 3, 'Should display 3 self-evaluation buttons');
+
+    // Rate "Đúng ý" -> pill turns green
+    await page.click('[data-tr-rate="correct"]');
+    const pill0Class = await page.locator('#translate-cue-pills button[data-tr-cue-pill="0"]').getAttribute('class');
+    assert.ok(pill0Class.includes('bg-emerald-500'), 'Cue pill 1 should turn green after Đúng ý');
+
+    // Scenario 5: XSS-safe rendering via textContent on cue 2
+    await page.click('#translate-cue-pills button[data-tr-cue-pill="1"]');
+    await page.click('#btn-tr-submit');
+    const refTextCue2 = await page.locator('#translate-ref-text').textContent();
+    assert.ok(refTextCue2.includes('<script>alert(1)</script>'), 'XSS payload must render as literal plain text');
+    assert.equal(alertTriggered, false, 'XSS alert must NOT execute');
+    const scriptCountInRef = await page.locator('#translate-ref-text script').count();
+    assert.equal(scriptCountInRef, 0, 'No <script> element may be injected into DOM');
+
+    // Scenario 4: Submit on ai_draft lesson -> warning label, NO automatic keyword matching
+    await page.evaluate(() => loadLessonIntoStudio('test-tr-draft-1'));
+    await page.fill('#studio-translate-input', 'Chao mung den Bac Kinh');
+    await page.click('#btn-tr-submit');
+    const draftWarn = await page.locator('#translate-draft-warning').textContent();
+    assert.ok(draftWarn.includes('Bản dịch AI chưa duyệt — chỉ dùng để tham khảo'), `Expected draft warning, got: ${draftWarn}`);
+    assert.ok(await page.locator('#translate-keywords-box').evaluate(el => el.classList.contains('hidden')), 'Keyword matching must be disabled for ai_draft');
+
+    console.log('PASS: All 5 Translation Practice Mode E2E scenarios passed!');
+  } finally {
+    await browser.close();
+    staticSrv.server.close();
+  }
+}
+
+main().catch((err) => {
+  console.error('FAIL:', err);
+  process.exit(1);
+});

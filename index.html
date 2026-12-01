@@ -745,6 +745,12 @@
             </div>
             <!-- 22% Bottom Mask Strip for YouTube/Video (Anti-hardsub & "More Videos" overlay) -->
             <div id="studio-video-mask" class="hidden absolute inset-x-0 bottom-0 h-[22%] bg-black/95 backdrop-blur-xs z-20 pointer-events-none" aria-hidden="true"></div>
+            <!-- Full Video Hide Overlay (Anti-hardsub during Translation Practice) -->
+            <div id="studio-video-hide-overlay" class="hidden absolute inset-0 bg-slate-950/95 z-25 flex flex-col items-center justify-center text-slate-300 text-xs gap-2 p-4 text-center">
+              <i data-lucide="eye-off" class="w-7 h-7 text-indigo-400"></i>
+              <p class="font-semibold text-white">Đã ẩn hình ảnh video để tránh lộ phụ đề cứng</p>
+              <button type="button" onclick="toggleTranslateHideVideo()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-semibold">Hiện lại video</button>
+            </div>
           </div>
 
           <!-- Compact 1-Row Control Bar: [Time] + [Scrubber] + [Mask] + [1.0x Cycle] + [Gear] -->
@@ -783,10 +789,11 @@
         <!-- Right Column: 3 Learning Tabs (Fixed Height h-[580px] = Zero Layout Shift) -->
         <div class="lg:col-span-5 bg-white rounded-2xl border border-gray-200 shadow-sm h-[580px] flex flex-col overflow-hidden relative">
           <!-- Tab Headers -->
-          <div class="flex border-b border-gray-200 px-4 pt-3 gap-4 shrink-0 bg-white">
+          <div class="flex border-b border-gray-200 px-4 pt-3 gap-3 sm:gap-4 shrink-0 bg-white overflow-x-auto">
             <button onclick="switchStudioTab('sub')" id="tab-studio-sub" class="tab-btn active pb-3 text-sm text-gray-600 whitespace-nowrap">Phụ đề & Từ điển</button>
             <button onclick="switchStudioTab('dictation')" id="tab-studio-dictation" class="tab-btn pb-3 text-sm text-gray-600 whitespace-nowrap">Chép chính tả</button>
             <button onclick="switchStudioTab('shadowing')" id="tab-studio-shadowing" class="tab-btn pb-3 text-sm text-gray-600 whitespace-nowrap">Shadowing</button>
+            <button onclick="switchStudioTab('translate')" id="tab-studio-translate" class="tab-btn pb-3 text-sm text-gray-600 whitespace-nowrap">Luyện dịch</button>
           </div>
 
           <!-- TAB 1: PHỤ ĐỀ & TỪ ĐIỂN -->
@@ -916,6 +923,77 @@
             </div>
           </div>
 
+          <!-- TAB 4: LUYỆN DỊCH (TRUNG → VIỆT) -->
+          <div id="panel-studio-translate" class="hidden flex-1 flex flex-col justify-between p-4 sm:p-5 overflow-y-auto custom-scrollbar">
+            <div class="space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold" id="translate-cue-badge">Câu 1 / 5</span>
+                <div class="flex gap-1.5">
+                  <button type="button" onclick="prevStudioCue()" class="px-2.5 py-1 rounded-lg border border-gray-200 hover:bg-gray-50 text-xs font-medium text-gray-700">← Trước</button>
+                  <button type="button" onclick="nextStudioCue()" class="px-2.5 py-1 rounded-lg border border-gray-200 hover:bg-gray-50 text-xs font-medium text-gray-700">Tiếp →</button>
+                </div>
+              </div>
+
+              <!-- Dãy nút số câu đổi màu theo tự đánh giá -->
+              <div id="translate-cue-pills" class="flex flex-wrap gap-1.5" aria-label="Điều hướng câu luyện dịch"></div>
+
+              <!-- Câu tiếng Trung nguồn (không chứa nghĩa Việt) -->
+              <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+                <p id="translate-source-orig" class="font-bold text-gray-900 text-base sm:text-lg leading-snug"></p>
+                <p id="translate-source-phonetic" class="hidden text-xs text-indigo-600 font-medium"></p>
+                <div class="flex flex-wrap items-center gap-1.5 pt-1.5">
+                  <button type="button" id="btn-tr-replay" onclick="repeatCurrentCue()" class="px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold inline-flex items-center gap-1">
+                    🔊 Nghe lại
+                  </button>
+                  <button type="button" id="btn-tr-toggle-pinyin" onclick="toggleTranslatePinyin()" aria-pressed="false" class="px-2.5 py-1.5 rounded-lg bg-white border border-gray-200 hover:bg-gray-100 text-gray-700 text-xs font-semibold">
+                    Pinyin (T)
+                  </button>
+                  <button type="button" id="btn-tr-hide-video" onclick="toggleTranslateHideVideo()" aria-pressed="false" class="px-2.5 py-1.5 rounded-lg bg-white border border-gray-200 hover:bg-gray-100 text-gray-700 text-xs font-semibold">
+                    Ẩn video
+                  </button>
+                  <button type="button" id="btn-tr-reset" onclick="resetCurrentTranslateCue()" class="px-2.5 py-1.5 rounded-lg bg-white border border-gray-200 hover:bg-rose-50 hover:text-rose-700 text-gray-700 text-xs font-semibold">
+                    Làm lại câu này
+                  </button>
+                </div>
+              </div>
+
+              <!-- Ô nhập bản dịch tiếng Việt (IME guarded) -->
+              <div class="space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <label for="studio-translate-input" class="text-xs font-semibold text-gray-700">Dịch sang tiếng Việt (Enter để nộp):</label>
+                  <label class="inline-flex items-center gap-1.5 text-[11px] text-gray-600 cursor-pointer select-none">
+                    <input id="chk-tr-ignore-diacritics" type="checkbox" checked onchange="onTranslateIgnoreDiacriticsChange()" class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500">
+                    Bỏ qua dấu tiếng Việt khi so từ khóa
+                  </label>
+                </div>
+                <textarea id="studio-translate-input" rows="2" placeholder="Nhập bản dịch tiếng Việt của bạn..." autocomplete="off" autocapitalize="off" spellcheck="false" class="w-full px-3.5 py-2 border border-gray-300 rounded-xl text-sm sm:text-base focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none resize-none"></textarea>
+                <button type="button" id="btn-tr-submit" onclick="submitStudioTranslation()" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition-colors">
+                  Kiểm tra / Nộp bài
+                </button>
+              </div>
+
+              <!-- Kết quả sau khi nộp bài (ẩn hoàn toàn trước khi nộp) -->
+              <div id="translate-result-box" class="hidden p-3.5 rounded-xl bg-white border border-gray-200 space-y-2.5">
+                <div id="translate-draft-warning" class="hidden px-2.5 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold">
+                  Bản dịch AI chưa duyệt — chỉ dùng để tham khảo
+                </div>
+                <div>
+                  <span class="text-[11px] font-bold uppercase tracking-wider text-gray-500">Bản dịch tham khảo</span>
+                  <p id="translate-ref-text" class="text-sm font-semibold text-gray-900 mt-0.5 break-words"></p>
+                </div>
+                <div id="translate-keywords-box" class="hidden p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-700"></div>
+                <div class="pt-1 border-t border-gray-100 space-y-1.5">
+                  <span class="text-[11px] font-semibold text-gray-600 block">Tự đánh giá câu này:</span>
+                  <div class="grid grid-cols-3 gap-2">
+                    <button type="button" onclick="rateTranslateCue('correct')" data-tr-rate="correct" class="py-2 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold transition-colors">Đúng ý</button>
+                    <button type="button" onclick="rateTranslateCue('almost')" data-tr-rate="almost" class="py-2 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold transition-colors">Gần đúng</button>
+                    <button type="button" onclick="rateTranslateCue('missed')" data-tr-rate="missed" class="py-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition-colors">Chưa</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
           <!-- Context Dictionary Popup (Editable Meaning + HSK Badge + Hanzi Stroke Order) -->
           <div id="studio-dict-popup" class="hidden absolute inset-x-3 bottom-3 bg-white rounded-2xl shadow-2xl border border-indigo-200 p-4 z-20 space-y-2.5">
             <div class="flex items-start justify-between gap-2">
@@ -1034,6 +1112,7 @@
           <button type="button" onclick="switchStudioTab('sub')" data-bottom-tab="sub" class="bottom-tab-pill min-h-[36px] px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-600 text-white transition-colors">Phụ đề</button>
           <button type="button" onclick="switchStudioTab('dictation')" data-bottom-tab="dictation" class="bottom-tab-pill min-h-[36px] px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition-colors">Chép chính tả</button>
           <button type="button" onclick="switchStudioTab('shadowing')" data-bottom-tab="shadowing" class="bottom-tab-pill min-h-[36px] px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition-colors">Shadowing</button>
+          <button type="button" onclick="switchStudioTab('translate')" data-bottom-tab="translate" class="bottom-tab-pill min-h-[36px] px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition-colors">Luyện dịch</button>
         </div>
       </div>
     </div>
@@ -4106,9 +4185,10 @@
         document.getElementById('fallback-stage-trans').textContent = '';
         return;
       }
+      const hideFallbackTrans = studioTab === 'translate' && !isTranslateCueSubmitted(currentLesson.id, currentCueIdx);
       document.getElementById('fallback-stage-orig').textContent = cue.text;
       document.getElementById('fallback-stage-phonetic').innerHTML = studioLayers.phonetic ? renderColoredPinyin(cue.phonetic || getChinesePinyin(cue.text)) : '';
-      document.getElementById('fallback-stage-trans').textContent = studioLayers.trans ? (cue.translation || '') : '';
+      document.getElementById('fallback-stage-trans').textContent = (studioLayers.trans && !hideFallbackTrans) ? (cue.translation || '') : '';
     }
 
     function togglePlayerMode() {
@@ -4434,10 +4514,11 @@
     // ==================== 3 LEARNING TABS ====================
     function switchStudioTab(tab) {
       studioTab = tab;
-      studioTab = tab;
-      ['sub', 'dictation', 'shadowing'].forEach(t => {
-        document.getElementById('panel-studio-' + t).classList.add('hidden');
-        document.getElementById('tab-studio-' + t).classList.remove('active');
+      ['sub', 'dictation', 'shadowing', 'translate'].forEach(t => {
+        const p = document.getElementById('panel-studio-' + t);
+        const btn = document.getElementById('tab-studio-' + t);
+        if (p) p.classList.add('hidden');
+        if (btn) btn.classList.remove('active');
       });
       document.getElementById('panel-studio-' + tab).classList.remove('hidden');
       document.getElementById('tab-studio-' + tab).classList.add('active');
@@ -4447,12 +4528,20 @@
           ? 'bottom-tab-pill min-h-[36px] px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-600 text-white transition-colors'
           : 'bottom-tab-pill min-h-[36px] px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition-colors';
       });
-      if (tab === 'dictation') {
+      if (tab === 'dictation' || tab === 'translate') {
         videoMaskActive = true;
       } else {
         videoMaskActive = videoMaskManual;
       }
       applyVideoMaskUI();
+      if (tab !== 'translate') {
+        const hideOverlay = document.getElementById('studio-video-hide-overlay');
+        if (hideOverlay) hideOverlay.classList.add('hidden');
+      } else {
+        applyTranslateHideVideoUI();
+        renderTranslatePanel();
+      }
+      renderStudioSubtitles();
       updateFallbackStageText();
       if (tab !== 'sub') closeDictPopup();
     }
@@ -4519,6 +4608,7 @@
         const isActiveCue = isPlayingCue || isSelectedCue;
         const playBadge = isActiveCue ? '<span data-cue-role="active" class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-600 text-white">Đang phát</span>' : '';
 
+        const hideTransInDom = studioTab === 'translate' && !isTranslateCueSubmitted(currentLesson.id, idx);
         card.innerHTML = `
           <div class="flex items-start justify-between gap-2">
             <div class="flex items-center gap-1.5">
@@ -4528,7 +4618,7 @@
           </div>
           ${studioLayers.orig ? `<div class="mt-1.5 leading-relaxed">${tokensHtml}</div>` : ''}
           ${studioLayers.phonetic && pinyinLine ? `<div class="text-xs mt-1 font-medium">${renderColoredPinyin(pinyinLine)}</div>` : ''}
-          ${studioLayers.trans && cue.translation ? `<div class="text-xs text-gray-500 mt-0.5">${cue.translation}</div>` : ''}
+          ${studioLayers.trans && cue.translation && !hideTransInDom ? `<div class="text-xs text-gray-500 mt-0.5">${escapeHtml(cue.translation)}</div>` : ''}
         `;
         list.appendChild(card);
       });
@@ -4583,6 +4673,7 @@
       dictationShowViHint = false;
       renderDictationSlots();
       renderDictationHintOutput();
+      if (typeof renderTranslatePanel === 'function') renderTranslatePanel();
 
       document.getElementById('shadow-target-orig').textContent = cue.text;
       document.getElementById('shadow-target-phonetic').textContent = cue.phonetic || getChinesePinyin(cue.text);
@@ -5052,6 +5143,279 @@
       revealDictationSlot(nextIdx);
       document.getElementById('studio-dictation-input').focus();
     }
+
+    // ==================== TAB 4: LUYỆN DỊCH (TRUNG → VIỆT) ====================
+    const STORAGE_TRANSLATE_PROGRESS = 'hanflow_translate_progress_v1';
+    const VI_STOPWORDS = new Set([
+      'và', 'của', 'là', 'có', 'một', 'những', 'các', 'trong', 'cho', 'với', 'được', 'không',
+      'này', 'đó', 'rất', 'cũng', 'thì', 'mà', 'để', 'khi', 'tôi', 'bạn', 'anh', 'chị', 'em',
+      'ở', 'tại', 'đến', 'đi', 'về', 'ra', 'vào', 'lên', 'xuống', 'đã', 'đang', 'sẽ', 'nếu',
+      'vì', 'nên', 'nhưng', 'hay', 'hoặc', 'bởi', 'làm', 'gì', 'nào', 'đây', 'kia', 'ấy',
+      'thế', 'vậy', 'nhé', 'nha', 'ạ', 'ơi', 'cái', 'con', 'người', 'chúng', 'ta', 'mình',
+      'họ', 'nó', 'cả', 'lại', 'nữa', 'quá', 'lắm', 'hơn', 'nhất', 'từ', 'qua', 'theo'
+    ]);
+
+    let translateShowPinyin = false;
+    let translateHideVideo = false;
+    let translateIsComposing = false;
+    const translateSubmittedSet = new Set();
+    const translateDraftInputs = new Map();
+
+    function getTranslateCueKey(lessonId, cueIdx) {
+      return `${lessonId || 'lesson'}::${cueIdx}`;
+    }
+
+    function isTranslateCueSubmitted(lessonId, cueIdx) {
+      return translateSubmittedSet.has(getTranslateCueKey(lessonId, cueIdx));
+    }
+
+    function getTranslateRatingMap() {
+      const raw = safeStorageGet(STORAGE_TRANSLATE_PROGRESS, {});
+      return raw && typeof raw === 'object' ? raw : {};
+    }
+
+    function getTranslateCueRating(lessonId, cueIdx) {
+      const map = getTranslateRatingMap();
+      return map[getTranslateCueKey(lessonId, cueIdx)] || '';
+    }
+
+    function normalizeVietnameseForMatch(str, ignoreDiacritics) {
+      let s = String(str || '').toLowerCase().trim();
+      if (ignoreDiacritics) {
+        s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
+      }
+      return s.replace(/[.,!?;:'"()[\]{}…–—\-/\\<>]/g, ' ').replace(/\s+/g, ' ').trim();
+    }
+
+    function extractVietnameseKeywords(refText) {
+      const cleaned = String(refText || '')
+        .toLowerCase()
+        .replace(/[.,!?;:'"()[\]{}…–—\-/\\<>]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      if (!cleaned) return [];
+      const seen = new Set();
+      const keywords = [];
+      for (const word of cleaned.split(' ')) {
+        if (word.length < 2 || VI_STOPWORDS.has(word) || seen.has(word)) continue;
+        seen.add(word);
+        keywords.push(word);
+      }
+      return keywords;
+    }
+
+    function applyTranslateHideVideoUI() {
+      const overlay = document.getElementById('studio-video-hide-overlay');
+      const btn = document.getElementById('btn-tr-hide-video');
+      if (overlay) overlay.classList.toggle('hidden', !(studioTab === 'translate' && translateHideVideo));
+      if (btn) {
+        btn.setAttribute('aria-pressed', translateHideVideo ? 'true' : 'false');
+        btn.className = translateHideVideo
+          ? 'px-2.5 py-1.5 rounded-lg bg-slate-900 text-white border border-slate-900 text-xs font-semibold'
+          : 'px-2.5 py-1.5 rounded-lg bg-white border border-gray-200 hover:bg-gray-100 text-gray-700 text-xs font-semibold';
+      }
+    }
+
+    function toggleTranslateHideVideo() {
+      translateHideVideo = !translateHideVideo;
+      applyTranslateHideVideoUI();
+    }
+
+    function toggleTranslatePinyin() {
+      translateShowPinyin = !translateShowPinyin;
+      const btn = document.getElementById('btn-tr-toggle-pinyin');
+      const pyEl = document.getElementById('translate-source-phonetic');
+      if (btn) {
+        btn.setAttribute('aria-pressed', translateShowPinyin ? 'true' : 'false');
+        btn.className = translateShowPinyin
+          ? 'px-2.5 py-1.5 rounded-lg bg-indigo-600 text-white border border-indigo-600 text-xs font-semibold'
+          : 'px-2.5 py-1.5 rounded-lg bg-white border border-gray-200 hover:bg-gray-100 text-gray-700 text-xs font-semibold';
+      }
+      if (pyEl) pyEl.classList.toggle('hidden', !translateShowPinyin);
+    }
+
+    function renderTranslateCuePills() {
+      const container = document.getElementById('translate-cue-pills');
+      if (!container || !currentLesson?.cues) return;
+      container.innerHTML = '';
+      currentLesson.cues.forEach((_, idx) => {
+        const rating = getTranslateCueRating(currentLesson.id, idx);
+        const isActive = idx === currentCueIdx;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.trCuePill = String(idx);
+        btn.textContent = String(idx + 1);
+        btn.onclick = () => jumpToCue(idx, true);
+
+        let colorCls = 'bg-gray-100 text-gray-700 border-gray-200 hover:bg-gray-200';
+        if (rating === 'correct') colorCls = 'bg-emerald-500 text-white border-emerald-600';
+        else if (rating === 'almost') colorCls = 'bg-amber-400 text-slate-900 border-amber-500';
+        else if (rating === 'missed') colorCls = 'bg-rose-500 text-white border-rose-600';
+
+        const ringCls = isActive ? ' ring-2 ring-indigo-500 ring-offset-1' : '';
+        btn.className = `min-w-[30px] h-7 px-2 rounded-lg border font-mono text-xs font-bold transition-all ${colorCls}${ringCls}`;
+        container.appendChild(btn);
+      });
+    }
+
+    function renderTranslateResultBox() {
+      const cue = currentLesson?.cues?.[currentCueIdx];
+      const resultBox = document.getElementById('translate-result-box');
+      const refEl = document.getElementById('translate-ref-text');
+      const warnEl = document.getElementById('translate-draft-warning');
+      const kwBox = document.getElementById('translate-keywords-box');
+      if (!cue || !resultBox || !refEl) return;
+
+      if (!isTranslateCueSubmitted(currentLesson.id, currentCueIdx)) {
+        resultBox.classList.add('hidden');
+        refEl.textContent = '';
+        if (kwBox) {
+          kwBox.classList.add('hidden');
+          kwBox.textContent = '';
+        }
+        if (warnEl) warnEl.classList.add('hidden');
+        return;
+      }
+
+      resultBox.classList.remove('hidden');
+      const refTrans = String(cue.translation || '').trim();
+      refEl.textContent = refTrans || '(Bài học chưa có bản dịch tham khảo)';
+
+      const isAiDraft = currentLesson?.status === 'ai_draft';
+      if (isAiDraft) {
+        if (warnEl) warnEl.classList.remove('hidden');
+        if (kwBox) {
+          kwBox.classList.add('hidden');
+          kwBox.textContent = '';
+        }
+      } else {
+        if (warnEl) warnEl.classList.add('hidden');
+        if (kwBox) {
+          const keywords = extractVietnameseKeywords(refTrans);
+          if (keywords.length) {
+            const ignoreDiacritics = Boolean(document.getElementById('chk-tr-ignore-diacritics')?.checked);
+            const userInput = document.getElementById('studio-translate-input')?.value || '';
+            const normInput = ` ${normalizeVietnameseForMatch(userInput, ignoreDiacritics)} `;
+            const matched = [];
+            const missing = [];
+            for (const kw of keywords) {
+              const normKw = normalizeVietnameseForMatch(kw, ignoreDiacritics);
+              if (normKw && normInput.includes(` ${normKw} `)) {
+                matched.push(kw);
+              } else {
+                missing.push(kw);
+              }
+            }
+            kwBox.textContent = `Từ khóa đã có: ${matched.length ? matched.join(', ') : '(chưa có)'} | Từ khóa chưa thấy: ${missing.length ? missing.join(', ') : '(đủ)'}`;
+            kwBox.classList.remove('hidden');
+          } else {
+            kwBox.classList.add('hidden');
+            kwBox.textContent = '';
+          }
+        }
+      }
+
+      const curRating = getTranslateCueRating(currentLesson.id, currentCueIdx);
+      document.querySelectorAll('[data-tr-rate]').forEach(btn => {
+        const r = btn.dataset.trRate;
+        btn.classList.toggle('ring-2', r === curRating);
+        btn.classList.toggle('ring-indigo-500', r === curRating);
+      });
+    }
+
+    function renderTranslatePanel() {
+      const cue = currentLesson?.cues?.[currentCueIdx];
+      if (!cue) return;
+      const badge = document.getElementById('translate-cue-badge');
+      const origEl = document.getElementById('translate-source-orig');
+      const pyEl = document.getElementById('translate-source-phonetic');
+      const inputEl = document.getElementById('studio-translate-input');
+
+      if (badge) badge.textContent = `Câu ${currentCueIdx + 1} / ${currentLesson.cues.length}`;
+      if (origEl) origEl.textContent = cue.text || '';
+      if (pyEl) {
+        pyEl.textContent = cue.phonetic || getChinesePinyin(cue.text || '');
+        pyEl.classList.toggle('hidden', !translateShowPinyin);
+      }
+      if (inputEl) {
+        const key = getTranslateCueKey(currentLesson.id, currentCueIdx);
+        inputEl.value = translateDraftInputs.get(key) || '';
+      }
+      renderTranslateCuePills();
+      renderTranslateResultBox();
+    }
+
+    function submitStudioTranslation() {
+      const cue = currentLesson?.cues?.[currentCueIdx];
+      if (!cue) return;
+      const key = getTranslateCueKey(currentLesson.id, currentCueIdx);
+      const inputEl = document.getElementById('studio-translate-input');
+      if (inputEl) translateDraftInputs.set(key, inputEl.value);
+      translateSubmittedSet.add(key);
+      renderTranslateResultBox();
+      if (studioTab === 'translate') renderStudioSubtitles();
+    }
+
+    function rateTranslateCue(rating) {
+      if (!currentLesson) return;
+      const key = getTranslateCueKey(currentLesson.id, currentCueIdx);
+      const map = getTranslateRatingMap();
+      map[key] = rating;
+      safeStorageSet(STORAGE_TRANSLATE_PROGRESS, map);
+      if (rating === 'correct') {
+        markCuePracticed(currentLesson.id, currentCueIdx);
+      }
+      renderTranslateCuePills();
+      renderTranslateResultBox();
+    }
+
+    function resetCurrentTranslateCue() {
+      if (!currentLesson) return;
+      const key = getTranslateCueKey(currentLesson.id, currentCueIdx);
+      translateSubmittedSet.delete(key);
+      translateDraftInputs.delete(key);
+      const inputEl = document.getElementById('studio-translate-input');
+      if (inputEl) inputEl.value = '';
+      const map = getTranslateRatingMap();
+      delete map[key];
+      safeStorageSet(STORAGE_TRANSLATE_PROGRESS, map);
+      renderTranslateCuePills();
+      renderTranslateResultBox();
+      if (studioTab === 'translate') renderStudioSubtitles();
+    }
+
+    function onTranslateIgnoreDiacriticsChange() {
+      if (isTranslateCueSubmitted(currentLesson?.id, currentCueIdx)) {
+        renderTranslateResultBox();
+      }
+    }
+
+    const translateInputEl = document.getElementById('studio-translate-input');
+    if (translateInputEl) {
+      translateInputEl.addEventListener('compositionstart', () => { translateIsComposing = true; });
+      translateInputEl.addEventListener('compositionend', () => { translateIsComposing = false; });
+      translateInputEl.addEventListener('input', (e) => {
+        if (!currentLesson) return;
+        translateDraftInputs.set(getTranslateCueKey(currentLesson.id, currentCueIdx), e.target.value);
+      });
+      translateInputEl.addEventListener('keydown', (e) => {
+        if (translateIsComposing || e.isComposing || e.keyCode === 229) return;
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          submitStudioTranslation();
+        }
+      });
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (studioTab !== 'translate') return;
+      const tag = (document.activeElement?.tagName || '').toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+      if ((e.key === 't' || e.key === 'T') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault();
+        toggleTranslatePinyin();
+      }
+    });
 
     // ==================== TAB 3: SHADOWING (REAL MEDIA RECORDER) ====================
     let mediaRecorder = null;
