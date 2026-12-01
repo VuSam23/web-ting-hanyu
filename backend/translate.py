@@ -30,9 +30,16 @@ RATE_LIMIT_MAX = 25
 RATE_LIMIT_WINDOW = 60.0
 
 BATCH_PROMPT = (
-    "Dịch các câu tiếng Trung sau sang tiếng Việt tự nhiên, sát nghĩa, giữ nguyên tên riêng, "
-    "không thêm giải thích. Trả về DUY NHẤT một mảng JSON các chuỗi, đúng thứ tự và đúng số lượng "
-    "{n} phần tử. Câu nào không hiểu thì bắt đầu bằng dấu '?' thay vì đoán.\n\n{items}"
+    "Dịch các câu tiếng Trung sau sang tiếng Việt thoát ý, tự nhiên theo đúng ngữ cảnh hội thoại "
+    "(tránh dịch từng chữ rời rạc), giữ nguyên tên riêng, không thêm giải thích và TUYỆT ĐỐI KHÔNG chứa ký tự chữ Hán trong bản dịch tiếng Việt. "
+    "Trả về DUY NHẤT một mảng JSON các chuỗi, đúng thứ tự và đúng số lượng {n} phần tử. "
+    "Câu nào không hiểu thì bắt đầu bằng dấu '?' thay vì đoán.\n\n{items}"
+)
+
+PUNCTUATE_ONLY_PROMPT = (
+    "CHỈ thêm dấu câu tiếng Trung (。！？，) vào các câu sau để ngắt câu tự nhiên. "
+    "TUYỆT ĐỐI KHÔNG thêm, bớt, sửa hoặc đổi bất kỳ chữ Hán nào. "
+    "Trả về DUY NHẤT một mảng JSON gồm đúng {n} chuỗi theo đúng thứ tự.\n\n{items}"
 )
 
 LOOKUP_PROMPT = (
@@ -247,9 +254,57 @@ async def api_translate(req: TranslateRequest, request: Request):
     return resp_payload
 
 
+class PunctuateRequest(BaseModel):
+    texts: List[str] = Field(..., max_length=25)
+
+
+def _strip_punct_and_spaces(text: str) -> str:
+    return re.sub(r"[\s.,!?;:\"'。！？，、；：“”‘’（）()《》【】—…·\-]+", "", str(text or ""))
+
+
+@router.post("/api/punctuate-split")
+async def api_punctuate_split(req: PunctuateRequest, request: Request):
+    check_ip_rate_limit(request)
+    texts = [str(t or "").strip() for t in req.texts]
+    if not texts:
+        return {"ok": True, "punctuated": [], "invariant_passed": []}
+    if not genai_client:
+        return {"ok": True, "punctuated": texts, "invariant_passed": [True] * len(texts), "source": "no_ai"}
+
+    consume_daily_ai_batch(1)
+    items = "\n".join(f"{i + 1}. {t}" for i, t in enumerate(texts))
+    prompt = PUNCTUATE_ONLY_PROMPT.format(n=len(texts), items=items)
+    model_name = _get_gemini_model()
+
+    for attempt in range(2):
+        try:
+            resp = genai_client.models.generate_content(
+                model=model_name,
+                contents=prompt,
+                config={"response_mime_type": "application/json", "temperature": 0.0},
+            )
+            parsed = json.loads((resp.text or "").strip())
+            if isinstance(parsed, list) and len(parsed) == len(texts):
+                out = []
+                passed = []
+                for orig, ai_txt in zip(texts, parsed):
+                    cand = str(ai_txt or "").strip()
+                    if cand and _strip_punct_and_spaces(cand) == _strip_punct_and_spaces(orig):
+                        out.append(cand)
+                        passed.append(True)
+                    else:
+                        out.append(orig)
+                        passed.append(False)
+                return {"ok": True, "punctuated": out, "invariant_passed": passed, "source": "gemini"}
+        except Exception:
+            if attempt == 0:
+                await asyncio.sleep(1.0)
+    return {"ok": True, "punctuated": texts, "invariant_passed": [False] * len(texts), "source": "fallback"}
+
+
 @router.get("/api/lookup")
 def api_lookup(word: str, request: Request, context: str = ""):
-    _check_rate_limit(request)
+    check_ip_rate_limit(request)
     w = word.strip()
     ctx = context.strip()[:200]
     if not w:

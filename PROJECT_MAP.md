@@ -34,5 +34,6 @@
 - `qa/test-community-videos.mjs`: Playwright E2E suite (Community Video Library: Create Video A -> Save -> Paste Video A URL -> Instant Cache-First Open without AI)
 - `qa/test-translation-mode.mjs`: Playwright E2E suite (Luyện dịch Trung → Việt: Zero-DOM-leak, IME guard, keyword hints vs `ai_draft` warning, XSS-safe `textContent`)
 - `qa/test-repeat-detection.mjs`: Playwright E2E suite (0-token repeat clusters, fuzzy Levenshtein, speaker/gap guards, Step 2 banner, Dictation skip)
+- `qa/test-cue-split-review.mjs`: Playwright E2E suite (Invariant Check, `word_timestamps` split vs `needs_split`, short cue `看喷泉？`, ASR review & Step 2 cursor split/merge)
 - `qa/validator.js`: Lesson schema validator
 - `qa/MANUAL_CHECKLIST.md`: Manual QA checklist

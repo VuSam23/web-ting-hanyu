@@ -1656,6 +1656,9 @@
                 </label>
               </div>
             </div>
+            <p id="yt-method-a-note" class="text-[11px] text-amber-700 bg-amber-50/70 border border-amber-200/80 px-2.5 py-1.5 rounded-lg">
+              <strong>Lưu ý Phương án A (Gemini):</strong> Độ khớp mốc thời gian và câu thoại ngắn (&lt;1s) có thể kém hơn phụ đề chuẩn hoặc Whisper; nên rà soát lại ở Bước 2.
+            </p>
 
             <!-- Community Cache-First Hit Banner -->
             <div id="yt-community-hit-banner" class="hidden p-3 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-900 text-xs font-semibold flex items-center gap-2">
@@ -3247,6 +3250,67 @@
       return String(text || '').replace(SPEAKER_LABEL_RE, '').trim();
     }
 
+    function stripPunctAndSpaces(text) {
+      return String(text || '').replace(/[\s.,!?;:"'。！？，、；：“”‘’（）()《》【】—…·\-]+/g, '');
+    }
+
+    function splitCueWithWordTimestamps(cue, punctuatedText) {
+      if (!cue || !cue.text) return cue ? [cue] : [];
+      const origText = String(cue.text || '').trim();
+      let safeText = String(punctuatedText || '').trim();
+      if (safeText && stripPunctAndSpaces(safeText) !== stripPunctAndSpaces(origText)) {
+        // Invariant Check failed: AI altered at least 1 character -> discard AI output
+        safeText = '';
+      }
+      const targetText = safeText || origText;
+      const parts = targetText.split(/(?<=[。！？!?])/).map(p => p.trim()).filter(Boolean);
+      const words = Array.isArray(cue.word_timestamps) ? cue.word_timestamps : [];
+
+      if (parts.length <= 1) {
+        const hzLen = (origText.match(/[\u4e00-\u9fff]/g) || []).length;
+        const hasPunct = /[。！？!?]/.test(origText);
+        if (hzLen >= 12 && !hasPunct && !words.length) {
+          return [{ ...cue, needs_split: true }];
+        }
+        return [cue];
+      }
+
+      if (!words.length) {
+        // No word_timestamps -> keep original cue intact and flag needs_split for manual split in Step 2
+        return [{ ...cue, needs_split: true }];
+      }
+
+      const subCues = [];
+      let wIdx = 0;
+      for (const part of parts) {
+        const partClean = stripPunctAndSpaces(part);
+        if (!partClean) continue;
+        let acc = '';
+        let partStart = null;
+        let partEnd = null;
+        while (wIdx < words.length && acc.length < partClean.length) {
+          const w = words[wIdx];
+          const wClean = stripPunctAndSpaces(w.word || '');
+          if (partStart === null) partStart = Number(w.start ?? cue.start);
+          partEnd = Number(w.end ?? cue.end);
+          acc += wClean;
+          wIdx++;
+        }
+        if (partStart === null) partStart = Number(cue.start || 0);
+        if (partEnd === null) partEnd = Number(cue.end || partStart + 1);
+        subCues.push({
+          ...cue,
+          start: Number(partStart.toFixed(2)),
+          end: Number(Math.max(partStart + 0.3, partEnd).toFixed(2)),
+          text: part,
+          asr_original: part,
+          phonetic: getChinesePinyin(part),
+          needs_split: false
+        });
+      }
+      return subCues.length ? subCues : [cue];
+    }
+
     function normalizeHanziForDedupe(text) {
       return stripSpeakerLabel(text).replace(/[\s.,!?;:"'。！？，、；：“”‘’（）()《》【】—…·\-]+/g, '');
     }
@@ -3440,14 +3504,24 @@
 
         const cleanText = clampCueHanzi(cur.text, MAX_HANZI_PER_CUE);
         if (!cleanText || !HANZI_CHAR_RE.test(cleanText)) continue;
-        result.push({
+        const hzLen = (cleanText.match(/[\u4e00-\u9fff]/g) || []).length;
+        const hasWords = Array.isArray(cur.word_timestamps) && cur.word_timestamps.length > 0;
+        const entry = {
           start: cur.start,
           end: cur.end,
           text: cleanText,
+          asr_original: cur.asr_original || cleanText,
           phonetic: cur.phonetic || getChinesePinyin(cleanText),
           translation: cur.translation || '',
           status: cur.status || 'draft'
-        });
+        };
+        if (cur.suggested) entry.suggested = cur.suggested;
+        if (cur.low_confidence) entry.low_confidence = true;
+        if (hasWords) entry.word_timestamps = cur.word_timestamps;
+        if (cur.needs_split || (hzLen >= 12 && !/[。！？!?]/.test(cleanText) && !hasWords)) {
+          entry.needs_split = true;
+        }
+        result.push(entry);
       }
       return detectRepeatClusters(result);
     }
@@ -6831,6 +6905,11 @@
             start: Number(c.start) || 0,
             end: Math.max((Number(c.start) || 0) + 1.0, Number(c.end) || (Number(c.start) || 0) + 3.0),
             text: c.text.trim(),
+            asr_original: c.asr_original || c.text.trim(),
+            suggested: c.suggested || '',
+            low_confidence: Boolean(c.low_confidence),
+            needs_split: Boolean(c.needs_split),
+            word_timestamps: Array.isArray(c.word_timestamps) ? c.word_timestamps : null,
             translation: c.translation || '',
             status: 'draft'
           }));
@@ -7101,29 +7180,154 @@
       }
 
       const list = document.getElementById('s2-cues-list');
-      list.innerHTML = editableCues.map((c, idx) => {
-        const repBadge = c.repeat_group
-          ? (c.repeat_index === 0
-            ? `<span class="px-1.5 py-0.5 rounded bg-teal-100 text-teal-800 font-bold text-[10px]">Gốc • Lặp ${c.repeatCount}x</span>`
-            : `<span class="px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 font-semibold text-[10px]">Lặp #${c.repeat_index + 1} → giống câu #${Number(c.same_as) + 1} • ${c.cue_speed === 'slow' ? 'Chậm' : 'Chuẩn'}</span>`)
-          : '';
-        return `
-        <div class="p-3 rounded-xl bg-gray-50 border border-gray-200 space-y-2">
-          <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-            <div class="flex items-center gap-1.5">
-              <span class="font-mono font-bold text-indigo-600">#${idx + 1} • ${formatTime(c.start)} → ${formatTime(c.end)}</span>
-              ${repBadge}
-            </div>
-            <div class="flex items-center gap-1.5">
-              <button onclick="splitCueInHalf(${idx})" class="px-2 py-0.5 rounded bg-white border border-gray-300 hover:bg-indigo-50 text-gray-700 font-semibold">Tách đôi câu</button>
-              ${idx < editableCues.length - 1 ? `<button onclick="mergeCueWithNext(${idx})" class="px-2 py-0.5 rounded bg-white border border-gray-300 hover:bg-amber-50 text-gray-700 font-semibold">Gộp với câu dưới</button>` : ''}
-              <button onclick="removeEditableCue(${idx})" class="px-2 py-0.5 rounded text-rose-600 hover:bg-rose-50 font-semibold">Xóa</button>
-            </div>
-          </div>
-          <input type="text" value="${c.text.replace(/"/g, '&quot;')}" onchange="updateEditableCueField(${idx}, 'text', this.value)" class="w-full px-3 py-1.5 rounded-lg border border-gray-300 text-sm font-semibold bg-white">
-        </div>
-      `;
-      }).join('');
+      list.textContent = '';
+      editableCues.forEach((c, idx) => {
+        const card = document.createElement('div');
+        card.className = 'p-3 rounded-xl bg-gray-50 border border-gray-200 space-y-2';
+
+        const topRow = document.createElement('div');
+        topRow.className = 'flex flex-wrap items-center justify-between gap-2 text-[11px]';
+
+        const leftGroup = document.createElement('div');
+        leftGroup.className = 'flex flex-wrap items-center gap-1.5';
+
+        const playBtn = document.createElement('button');
+        playBtn.type = 'button';
+        playBtn.title = 'Nghe thử đoạn cue';
+        playBtn.className = 'w-6 h-6 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] font-bold inline-flex items-center justify-center shrink-0';
+        playBtn.textContent = '▶';
+        playBtn.onclick = () => previewStep2CueAudio(idx);
+        leftGroup.appendChild(playBtn);
+
+        const timeLabel = document.createElement('span');
+        timeLabel.className = 'font-mono font-bold text-indigo-600';
+        timeLabel.textContent = `#${idx + 1} • ${formatTime(c.start)} → ${formatTime(c.end)}`;
+        leftGroup.appendChild(timeLabel);
+
+        if (c.repeat_group) {
+          const repBadge = document.createElement('span');
+          repBadge.className = c.repeat_index === 0
+            ? 'px-1.5 py-0.5 rounded bg-teal-100 text-teal-800 font-bold text-[10px]'
+            : 'px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 font-semibold text-[10px]';
+          repBadge.textContent = c.repeat_index === 0
+            ? `Gốc • Lặp ${c.repeatCount}x`
+            : `Lặp #${c.repeat_index + 1} → giống câu #${Number(c.same_as) + 1} • ${c.cue_speed === 'slow' ? 'Chậm' : 'Chuẩn'}`;
+          leftGroup.appendChild(repBadge);
+        }
+
+        if (c.needs_split) {
+          const splitBadge = document.createElement('span');
+          splitBadge.dataset.s2Badge = 'needs_split';
+          splitBadge.className = 'px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300 font-bold text-[10px]';
+          splitBadge.textContent = 'Cần tách câu';
+          leftGroup.appendChild(splitBadge);
+        }
+
+        if (c.low_confidence) {
+          const lcBadge = document.createElement('span');
+          lcBadge.dataset.s2Badge = 'low_confidence';
+          lcBadge.className = 'px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 border border-rose-300 font-bold text-[10px]';
+          lcBadge.textContent = 'Nghi thiếu chữ / Nhiễu ASR';
+          leftGroup.appendChild(lcBadge);
+        }
+
+        const rightGroup = document.createElement('div');
+        rightGroup.className = 'flex items-center gap-1.5';
+
+        const splitBtn = document.createElement('button');
+        splitBtn.type = 'button';
+        splitBtn.dataset.s2Action = 'split';
+        splitBtn.className = 'px-2 py-0.5 rounded bg-white border border-gray-300 hover:bg-indigo-50 text-gray-700 font-semibold';
+        splitBtn.textContent = 'Tách câu';
+        splitBtn.onclick = () => splitCueInHalf(idx);
+        rightGroup.appendChild(splitBtn);
+
+        if (idx < editableCues.length - 1) {
+          const mergeBtn = document.createElement('button');
+          mergeBtn.type = 'button';
+          mergeBtn.dataset.s2Action = 'merge';
+          mergeBtn.className = 'px-2 py-0.5 rounded bg-white border border-gray-300 hover:bg-amber-50 text-gray-700 font-semibold';
+          mergeBtn.textContent = 'Gộp với câu dưới';
+          mergeBtn.onclick = () => mergeCueWithNext(idx);
+          rightGroup.appendChild(mergeBtn);
+        }
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.dataset.s2Action = 'delete';
+        delBtn.className = 'px-2 py-0.5 rounded text-rose-600 hover:bg-rose-50 font-semibold';
+        delBtn.textContent = 'Xóa';
+        delBtn.onclick = () => removeEditableCue(idx);
+        rightGroup.appendChild(delBtn);
+
+        topRow.appendChild(leftGroup);
+        topRow.appendChild(rightGroup);
+        card.appendChild(topRow);
+
+        const inputEl = document.createElement('input');
+        inputEl.type = 'text';
+        inputEl.id = `s2-cue-input-${idx}`;
+        inputEl.value = c.text || '';
+        inputEl.className = 'w-full px-3 py-1.5 rounded-lg border border-gray-300 text-sm font-semibold bg-white';
+        inputEl.onchange = () => updateEditableCueField(idx, 'text', inputEl.value);
+        card.appendChild(inputEl);
+
+        if (c.suggested && c.suggested !== c.text) {
+          const sugBox = document.createElement('div');
+          sugBox.dataset.s2Suggestion = String(idx);
+          sugBox.className = 'flex flex-wrap items-center justify-between gap-2 p-2 rounded-lg bg-amber-50 border border-amber-200 text-xs';
+          const sugTxt = document.createElement('span');
+          sugTxt.className = 'text-amber-900 font-medium';
+          sugTxt.textContent = `Gợi ý sửa ASR (bản gốc: "${c.asr_original || c.text}") → "${c.suggested}"`;
+          const sugBtns = document.createElement('div');
+          sugBtns.className = 'flex items-center gap-1.5 shrink-0';
+
+          const accBtn = document.createElement('button');
+          accBtn.type = 'button';
+          accBtn.dataset.s2SuggestAction = 'accept';
+          accBtn.className = 'px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-bold';
+          accBtn.textContent = 'Chấp nhận';
+          accBtn.onclick = () => acceptCueSuggestion(idx);
+
+          const rejBtn = document.createElement('button');
+          rejBtn.type = 'button';
+          rejBtn.dataset.s2SuggestAction = 'reject';
+          rejBtn.className = 'px-2.5 py-1 rounded bg-white border border-gray-300 hover:bg-gray-100 text-gray-700 font-semibold';
+          rejBtn.textContent = 'Từ chối';
+          rejBtn.onclick = () => rejectCueSuggestion(idx);
+
+          sugBtns.appendChild(accBtn);
+          sugBtns.appendChild(rejBtn);
+          sugBox.appendChild(sugTxt);
+          sugBox.appendChild(sugBtns);
+          card.appendChild(sugBox);
+        }
+
+        list.appendChild(card);
+      });
+    }
+
+    function previewStep2CueAudio(idx) {
+      const c = editableCues[idx];
+      if (!c) return;
+      if (c.text) speakText(c.text, 'zh-CN', 1.0);
+    }
+
+    function acceptCueSuggestion(idx) {
+      const c = editableCues[idx];
+      if (!c || !c.suggested) return;
+      c.text = c.suggested;
+      c.phonetic = getChinesePinyin(c.text);
+      delete c.suggested;
+      c.low_confidence = false;
+      renderStep2Cues();
+    }
+
+    function rejectCueSuggestion(idx) {
+      const c = editableCues[idx];
+      if (!c) return;
+      delete c.suggested;
+      renderStep2Cues();
     }
 
     function mergeCueWithNext(idx) {
@@ -7141,13 +7345,18 @@
     function splitCueInHalf(idx) {
       const c = editableCues[idx];
       if (!c || c.text.length < 4) return;
-      const mid = Math.floor(c.text.length / 2);
-      const part1 = c.text.slice(0, mid).trim();
-      const part2 = c.text.slice(mid).trim();
-      const midTime = Number(((c.start + c.end) / 2).toFixed(2));
+      const inputEl = document.getElementById(`s2-cue-input-${idx}`);
+      const curText = inputEl ? inputEl.value : c.text;
+      const sel = inputEl && Number.isInteger(inputEl.selectionStart) ? inputEl.selectionStart : -1;
+      const splitPos = (sel > 0 && sel < curText.length) ? sel : Math.floor(curText.length / 2);
+      const part1 = curText.slice(0, splitPos).trim();
+      const part2 = curText.slice(splitPos).trim();
+      if (!part1 || !part2) return;
+      const ratio = part1.length / (part1.length + part2.length);
+      const midTime = Number((c.start + (c.end - c.start) * ratio).toFixed(2));
       editableCues.splice(idx, 1,
-        { start: c.start, end: midTime, text: part1, phonetic: getChinesePinyin(part1), translation: c.translation, status: 'draft' },
-        { start: midTime, end: c.end, text: part2, phonetic: getChinesePinyin(part2), translation: '', status: 'draft' }
+        { start: c.start, end: midTime, text: part1, asr_original: part1, phonetic: getChinesePinyin(part1), translation: c.translation, status: 'draft' },
+        { start: midTime, end: c.end, text: part2, asr_original: part2, phonetic: getChinesePinyin(part2), translation: '', status: 'draft' }
       );
       renderStep2Cues();
     }

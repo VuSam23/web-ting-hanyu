@@ -201,6 +201,72 @@ def detect_repeat_clusters(cues: list) -> list:
     return cues
 
 
+def strip_punct_and_spaces(text: str) -> str:
+    return re.sub(r"[\s.,!?;:\"'。！？，、；：“”‘’（）()《》【】—…·\-]+", "", str(text or ""))
+
+
+def split_cue_with_word_timestamps(cue: dict, punctuated_text: str) -> list:
+    """
+    Punctuate & split a long cue ONLY if:
+    1) Invariant Check passes (strip_punct_and_spaces(punctuated) == strip_punct_and_spaces(orig))
+    2) word_timestamps are present to assign accurate start/end per sub-cue.
+    Otherwise keeps the original cue intact and flags needs_split=True if >= 12 Hanzi without punctuation.
+    """
+    orig_text = str(cue.get("text", "")).strip()
+    if not orig_text:
+        return [cue]
+
+    if punctuated_text and strip_punct_and_spaces(punctuated_text) != strip_punct_and_spaces(orig_text):
+        # Invariant violated -> discard AI output completely and keep original
+        punctuated_text = ""
+
+    target_text = punctuated_text.strip() if punctuated_text else orig_text
+    parts = [p.strip() for p in re.split(r"(?<=[。！？!?])", target_text) if p.strip()]
+    words = cue.get("word_timestamps") or []
+
+    if len(parts) <= 1:
+        hz_len = len(_HANZI_RE.findall(orig_text))
+        has_punct = bool(re.search(r"[。！？!?]", orig_text))
+        if hz_len >= 12 and not has_punct and not words:
+            cue["needs_split"] = True
+        return [cue]
+
+    if not words:
+        # No word_timestamps -> NEVER invent timestamps; keep original cue and flag needs_split
+        cue["needs_split"] = True
+        return [cue]
+
+    # Map sub-sentences sequentially onto word_timestamps
+    sub_cues = []
+    w_idx = 0
+    for part in parts:
+        part_clean = strip_punct_and_spaces(part)
+        if not part_clean:
+            continue
+        acc = ""
+        part_start = None
+        part_end = None
+        while w_idx < len(words) and len(acc) < len(part_clean):
+            w = words[w_idx]
+            w_clean = strip_punct_and_spaces(w.get("word", ""))
+            if part_start is None:
+                part_start = float(w.get("start", cue["start"]))
+            part_end = float(w.get("end", cue["end"]))
+            acc += w_clean
+            w_idx += 1
+        if part_start is None:
+            part_start = float(cue["start"])
+        if part_end is None:
+            part_end = float(cue["end"])
+        sub_cues.append({
+            "start": round(part_start, 2),
+            "end": round(max(part_start + 0.3, part_end), 2),
+            "text": part,
+            "asr_original": part,
+        })
+    return sub_cues if sub_cues else [cue]
+
+
 def _clamp_cue_hanzi(text: str, max_hanzi: int = MAX_HANZI_PER_CUE) -> str:
     if not text:
         return ""
@@ -282,6 +348,7 @@ def clean_and_merge_cues(raw_cues: list) -> list:
             "text": hanzi_txt,
             "is_pinyin_only": is_pinyin_only,
             "repeatCount": max(1, int(item.get("repeatCount") or 1)),
+            "word_timestamps": item.get("word_timestamps") if isinstance(item.get("word_timestamps"), list) else None,
         })
 
     result = []
@@ -299,6 +366,11 @@ def clean_and_merge_cues(raw_cues: list) -> list:
             continue
 
         entry = {"start": cur["start"], "end": cur["end"], "text": cur["text"]}
+        if item_words := cur.get("word_timestamps"):
+            entry["word_timestamps"] = item_words
+        hz_len = len(_HANZI_RE.findall(cur["text"]))
+        if hz_len >= 12 and not re.search(r"[。！？!?]", cur["text"]) and not cur.get("word_timestamps"):
+            entry["needs_split"] = True
         result.append(entry)
         if len(result) >= MAX_CUES_PER_LESSON:
             break
@@ -706,14 +778,36 @@ def fetch_captions(req: FetchRequest, request: Request):
                     segments, _ = whisper_model.transcribe(
                         audio_path,
                         language="zh",
+                        word_timestamps=True,
                         vad_filter=True,
+                        vad_parameters={
+                            "min_silence_duration_ms": 250,
+                            "speech_pad_ms": 150,
+                            "min_speech_duration_ms": 120,
+                        },
                         beam_size=5,
                     )
-                    cues = [
-                        {"start": round(seg.start, 2), "end": round(seg.end, 2), "text": seg.text.strip()}
-                        for seg in segments
-                        if seg.text.strip()
-                    ]
+                    cues = []
+                    for seg in segments:
+                        seg_txt = seg.text.strip()
+                        if not seg_txt:
+                            continue
+                        w_list = [
+                            {
+                                "word": str(getattr(w, "word", "")).strip(),
+                                "start": round(float(getattr(w, "start", seg.start)), 2),
+                                "end": round(float(getattr(w, "end", seg.end)), 2),
+                            }
+                            for w in (getattr(seg, "words", None) or [])
+                            if str(getattr(w, "word", "")).strip()
+                        ]
+                        cues.append({
+                            "start": round(seg.start, 2),
+                            "end": round(seg.end, 2),
+                            "text": seg_txt,
+                            "asr_original": seg_txt,
+                            "word_timestamps": w_list,
+                        })
                     cues = clean_and_merge_cues(cues)
                     if cues:
                         post_ok, _, post_reason, post_msg = check_hanzi_density(cues)
